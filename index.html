@@ -53,6 +53,66 @@
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
 
+  <!-- ==================== LOGIN / SIGNUP GATE (Before Every Session) ==================== -->
+  <div id="authGateModal" class="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="bg-slate-900 px-6 py-5 text-white flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shadow-lg">
+          <i data-lucide="lock" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h2 class="text-base font-extrabold tracking-tight">PreservOps Sign In</h2>
+          <p class="text-[11px] text-slate-400">Approved team accounts only</p>
+        </div>
+      </div>
+
+      <div class="px-6 pt-4 flex gap-2 border-b border-slate-100">
+        <button id="authTabLogin" type="button" class="flex-1 py-2.5 text-xs font-bold border-b-2 border-brand-600 text-brand-700">Sign In</button>
+        <button id="authTabSignup" type="button" class="flex-1 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700">Request Signup</button>
+      </div>
+
+      <form id="authLoginForm" class="p-6 space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Email</label>
+          <input id="loginEmail" type="email" required placeholder="you@company.com" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-brand-500" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Password</label>
+          <input id="loginPassword" type="password" required placeholder="Enter password" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-brand-500" />
+        </div>
+        <p id="authErrorMsg" class="hidden text-[11px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+        <p id="authInfoMsg" class="hidden text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2"></p>
+        <button id="loginSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition">
+          Sign In to Workspace
+        </button>
+      </form>
+
+      <form id="authSignupForm" class="hidden p-6 space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Full Name</label>
+          <input id="signupName" type="text" required placeholder="Your full name" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-brand-500" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Email</label>
+          <input id="signupEmail" type="email" required placeholder="you@company.com" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-brand-500" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Password (min 4 characters)</label>
+          <input id="signupPassword" type="password" minlength="4" required placeholder="Create password" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-brand-500" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Confirm Password</label>
+          <input id="signupPasswordConfirm" type="password" minlength="4" required placeholder="Re-enter password" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-brand-500" />
+        </div>
+        <p id="signupErrorMsg" class="hidden text-[11px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+        <p class="text-[11px] text-slate-500">An approval request email will be sent to <strong>shazol266office@gmail.com</strong>. Once approved, you can sign in.</p>
+        <button id="signupSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition">
+          Send Approval Request
+        </button>
+      </form>
+    </div>
+  </div>
+
   <div class="min-h-screen flex flex-col lg:flex-row">
     <!-- ==================== SIDEBAR ==================== -->
     <aside class="no-print w-full lg:w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-800">
@@ -87,6 +147,12 @@
             <i data-lucide="plus" class="w-3 h-3"></i> New
           </button>
         </div>
+        <div class="px-2 pb-2">
+          <div class="relative">
+            <i data-lucide="hash" class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+            <input id="sidebarWoSearch" type="text" placeholder="Search WO #..." class="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[11px] text-slate-100 placeholder-slate-500 focus:outline-none focus:border-brand-500" />
+          </div>
+        </div>
         <div id="sidebarWoList" class="space-y-1"></div>
       </nav>
 
@@ -96,6 +162,10 @@
           <span id="syncStatusLabel" class="inline-flex items-center gap-1 text-emerald-400 font-semibold">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Connected
           </span>
+        </div>
+        <div id="activeUserRow" class="hidden flex items-center justify-between gap-2 text-[10px] text-slate-300 bg-slate-800/70 px-2.5 py-1.5 rounded-lg">
+          <span id="activeUserEmail" class="truncate"></span>
+          <button id="logoutBtn" type="button" class="text-rose-400 hover:text-rose-300 font-bold flex-shrink-0">Log out</button>
         </div>
         <div class="flex gap-1.5">
           <button id="exportBackupBtn" class="flex-1 px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-[10px] transition">Export</button>
@@ -118,6 +188,11 @@
           </span>
         </div>
         <div class="flex items-center gap-2">
+          <div class="relative hidden sm:block">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="headerWoSearch" type="text" list="woNumberSuggestions" placeholder="Jump to Order #..." class="pl-9 pr-3 py-2 w-48 md:w-56 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:border-brand-500" />
+            <datalist id="woNumberSuggestions"></datalist>
+          </div>
           <button id="headerNewWoBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition">
             <i data-lucide="plus-circle" class="w-4 h-4"></i>
             <span>New Work Order</span>
@@ -468,7 +543,7 @@
           </div>
         </div>
 
-        <!-- TAB 3: INVOICE -->
+        <!-- TAB 3: CLIENT INVOICE -->
         <div id="wstab-invoice" class="wstab-panel hidden">
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
@@ -495,6 +570,18 @@
               </div>
             </div>
             <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50/70 border-b border-slate-200 text-xs">
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Bill From (LLC / Company)</label>
+                <select id="invBillFrom" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+                  <option value="Mercy Construction INC">Mercy Construction INC</option>
+                  <option value="COMFORT PROPERTY MANAGEMENT LLC">COMFORT PROPERTY MANAGEMENT LLC</option>
+                  <option value="FIFOTech Professional Services Inc.">FIFOTech Professional Services Inc.</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Bill To (Client Name)</label>
+                <input id="invBillTo" type="text" list="clientNameSuggestions" placeholder="Client name / Bill to..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold" />
+              </div>
               <div>
                 <label class="block text-[11px] font-semibold text-slate-500 mb-1">Invoice #</label>
                 <input id="invNumber" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 font-mono font-semibold bg-white" />
@@ -564,6 +651,9 @@
                 </button>
                 <button id="vInvExportCsvBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">
                   <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> CSV
+                </button>
+                <button id="vInvDownloadPdfBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm">
+                  <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Download PDF
                 </button>
               </div>
             </div>
@@ -872,13 +962,183 @@
   </div>
 
   <script>
+    window.addEventListener('error', (ev) => {
+      console.warn('Runtime error caught:', ev && ev.message ? ev.message : ev);
+    });
+    window.addEventListener('unhandledrejection', (ev) => {
+      console.warn('Unhandled promise rejection:', ev && ev.reason ? ev.reason : ev);
+    });
+
     const STORAGE_KEY = 'preservops_state_v2';
     const PASSCODE_STORAGE_KEY = 'preservops_team_token';
     const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzjiu1Gk5gtNHN4EWc8ecHrvRz58ly-7_fXVtSpOLIH8pDL9roqbYXxT6XvD_mE0_09Sw/exec';
     let cloudSyncTimer = null;
 
+    const DEFAULT_QC = [
+      { id: 'qc1', text: 'Before, During, and After photos uploaded & stamped', done: false },
+      { id: 'qc2', text: 'Property address & WO# verified on all photos', done: false },
+      { id: 'qc3', text: 'Lockbox code / access notes recorded', done: false },
+      { id: 'qc4', text: 'Bids & estimates match field scope', done: false },
+      { id: 'qc5', text: 'Client invoice & vendor invoice reconciled', done: false },
+      { id: 'qc6', text: 'Required permits / waivers attached in Documents', done: false }
+    ];
+
+    let state = { workOrders: [], selectedWoId: null };
+    let woPhotosMap = {};
+    let woActivePhotoCat = 'ALL';
+    let glPhotos = [];
+    let glSelectedIdx = 0;
+
+    const IDB_NAME = 'preservops_db_v1';
+    const IDB_STORE = 'app_state';
+
+    function safeIcons() {
+      try { if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(); } catch (_) {}
+    }
+
+    function openIdb() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return resolve(null);
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveToIdb(snapshot) {
+      try {
+        const db = await openIdb();
+        if (!db) return;
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(snapshot, 'state');
+      } catch (err) {
+        console.warn('IDB save warning:', err);
+      }
+    }
+
+    async function loadFromIdb() {
+      try {
+        const db = await openIdb();
+        if (!db) return null;
+        return await new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get('state');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (err) {
+        console.warn('IDB load warning:', err);
+        return null;
+      }
+    }
+
+    function ensureSelectValue(selectEl, val) {
+      if (!selectEl) return;
+      const target = String(val || '').trim();
+      if (target && !Array.from(selectEl.options).some(o => o.value === target)) {
+        const opt = document.createElement('option');
+        opt.value = target;
+        opt.textContent = target;
+        selectEl.appendChild(opt);
+      }
+      selectEl.value = target;
+    }
+
+    function populateWoTypeSelects() {
+      document.querySelectorAll('.wo-type-select').forEach(sel => {
+        const prev = sel.value;
+        sel.innerHTML = WO_TYPES.map(t => `<option value="${t.replace(/"/g, '&quot;')}">${t}</option>`).join('');
+        if (prev) ensureSelectValue(sel, prev);
+      });
+    }
+
+    function createSeedState() {
+      const today = new Date().toISOString().slice(0, 10);
+      return {
+        workOrders: [
+          {
+            id: 'wo-seed-1',
+            number: 'WO-2026-401',
+            address: '418 Pinecrest Ave, Denver, CO',
+            client: 'Safeguard Properties',
+            type: 'Initial Secure & Winterization',
+            dueDate: today,
+            lockboxCode: '4815',
+            assignedCrew: 'Mile High Crew A',
+            occupancy: 'Vacant',
+            loanRef: 'LN-88412',
+            accessNotes: 'Water shut off at curb stop',
+            scope: 'Secure rear slider, winterize supply lines, photograph all elevations.',
+            status: 'In Progress',
+            bidStatus: 'Pending',
+            bids: [
+              { id: 'b-1', category: 'Locks', description: 'Rekey front/rear & install lockbox', qty: 1, unit: 'EA', unitCost: 120, markup: 15, approvalStatus: 'Approved' }
+            ],
+            invoice: {
+              billFrom: 'Mercy Construction INC',
+              billTo: 'Safeguard Properties',
+              number: 'INV-2026-401',
+              date: today,
+              status: 'Draft',
+              taxPct: 0,
+              discount: 0,
+              items: []
+            },
+            vendorInvoice: {
+              vendorName: 'Mile High Crew A',
+              number: 'VINV-2026-401',
+              date: today,
+              status: 'Pending',
+              items: []
+            },
+            documents: [],
+            notes: [],
+            qcChecklist: DEFAULT_QC.map(c => ({ ...c })),
+            qcNotes: ''
+          }
+        ],
+        selectedWoId: null
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.workOrders)) {
+            state = parsed;
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('localStorage load warning:', err);
+      }
+      state = createSeedState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('localStorage quota warning:', err);
+      }
+      saveToIdb(state);
+      const ind = document.getElementById('saveIndicator');
+      if (ind) {
+        ind.classList.remove('hidden');
+        clearTimeout(window.__saveIndTimer);
+        window.__saveIndTimer = setTimeout(() => ind.classList.add('hidden'), 1500);
+      }
+      scheduleCloudSave(state);
+    }
+
     function getTeamToken() {
-      return localStorage.getItem(PASSCODE_STORAGE_KEY) || '';
+      try { return localStorage.getItem(PASSCODE_STORAGE_KEY) || ''; } catch (_) { return ''; }
     }
 
     function setSyncLabel(text, ok = true) {
@@ -954,117 +1214,25 @@
 
     function populateClientSuggestions() {
       const dl = document.getElementById('clientNameSuggestions');
-      if (!dl) return;
-      const seen = new Set();
-      const list = [];
-      (state.workOrders || []).forEach(w => {
-        const c = String(w.client || '').trim();
-        if (c && !seen.has(c.toLowerCase())) { seen.add(c.toLowerCase()); list.push(c); }
-      });
-      DEFAULT_CLIENTS.forEach(c => {
-        if (!seen.has(c.toLowerCase())) { seen.add(c.toLowerCase()); list.push(c); }
-      });
-      dl.innerHTML = list.map(c => `<option value="${c.replace(/"/g, '&quot;')}"></option>`).join('');
-    }
-
-    function populateWoTypeSelects() {
-      document.querySelectorAll('.wo-type-select').forEach(sel => {
-        sel.innerHTML = WO_TYPES.map(t => `<option value="${t}">${t}</option>`).join('');
-      });
-    }
-
-    function ensureSelectValue(sel, val) {
-      if (!sel || !val) return;
-      if (!Array.from(sel.options).some(o => o.value === val)) {
-        const opt = document.createElement('option');
-        opt.value = val; opt.textContent = val;
-        sel.appendChild(opt);
-      }
-      sel.value = val;
-    }
-
-    const DEFAULT_QC = [
-      { id: 'qc1', text: 'Front elevation & house number photo clear', done: false },
-      { id: 'qc2', text: 'Before / During / After photos properly categorized', done: false },
-      { id: 'qc3', text: 'Date stamp visible & accurate on all photos', done: false },
-      { id: 'qc4', text: 'Lockbox code verified & recorded in notes', done: false },
-      { id: 'qc5', text: 'All debris & health hazards documented', done: false },
-      { id: 'qc6', text: 'Bid line items match photo evidence', done: false }
-    ];
-
-    function seedWorkOrders() {
-      return [
-        {
-          id: 'wo-1', number: 'WO-2026-104', address: '4128 Maple Hollow Dr, Aurora, CO',
-          client: 'Safeguard Properties', type: 'Initial Secure', dueDate: '2026-12-31',
-          status: 'In Progress', bidStatus: 'Submitted',
-          bids: [{ id: 'b1', category: 'Locks', description: 'Rekey front & rear entry deadbolts', qty: 2, unit: 'EA', unitCost: 45, markup: 15, approvalStatus: 'Approved' }],
-          invoice: { number: 'INV-2026-104', date: '2026-12-30', status: 'Draft', taxPct: 0, discount: 0, items: [{ id: 'i1', description: 'Rekey front & rear entry deadbolts', qty: 2, rate: 51.75 }] },
-          documents: [], notes: [], qcChecklist: DEFAULT_QC.map(c => ({ ...c })), qcNotes: ''
-        }
-      ];
-    }
-
-    let state = { workOrders: [], selectedWoId: null };
-    const woPhotosMap = {};
-    let woActivePhotoCat = 'ALL';
-    const glPhotos = [];
-    let glSelectedIdx = 0;
-
-    function openIdb() {
-      return new Promise((resolve, reject) => {
-        if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
-        const req = indexedDB.open('PreservOpsDB', 1);
-        req.onupgradeneeded = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains('appState')) db.createObjectStore('appState');
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    async function saveToIdb(data) {
-      try {
-        const db = await openIdb();
-        const tx = db.transaction('appState', 'readwrite');
-        tx.objectStore('appState').put(data, 'main');
-      } catch (e) {}
-    }
-
-    async function loadFromIdb() {
-      try {
-        const db = await openIdb();
-        return await new Promise((resolve) => {
-          const tx = db.transaction('appState', 'readonly');
-          const req = tx.objectStore('appState').get('main');
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => resolve(null);
+      if (dl) {
+        const seen = new Set();
+        const list = [];
+        (state.workOrders || []).forEach(w => {
+          const c = String(w.client || '').trim();
+          if (c && !seen.has(c.toLowerCase())) { seen.add(c.toLowerCase()); list.push(c); }
         });
-      } catch { return null; }
-    }
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          state = JSON.parse(raw);
-          if (!Array.isArray(state.workOrders) || !state.workOrders.length) state.workOrders = seedWorkOrders();
-        } else {
-          state.workOrders = seedWorkOrders();
-        }
-      } catch { state.workOrders = seedWorkOrders(); }
-    }
-
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
-      saveToIdb(state);
-      scheduleCloudSave(state);
-      const badge = document.getElementById('saveIndicator');
-      if (badge) {
-        badge.classList.remove('hidden');
-        clearTimeout(window.__saveBadgeTimer);
-        window.__saveBadgeTimer = setTimeout(() => badge.classList.add('hidden'), 1500);
+        DEFAULT_CLIENTS.forEach(c => {
+          if (!seen.has(c.toLowerCase())) { seen.add(c.toLowerCase()); list.push(c); }
+        });
+        dl.innerHTML = list.map(c => `<option value="${c.replace(/"/g, '&quot;')}"></option>`).join('');
+      }
+      const woDl = document.getElementById('woNumberSuggestions');
+      if (woDl) {
+        woDl.innerHTML = (state.workOrders || [])
+          .map(w => String(w.number || '').trim())
+          .filter(Boolean)
+          .map(num => `<option value="${num.replace(/"/g, '&quot;')}"></option>`)
+          .join('');
       }
     }
 
@@ -1118,13 +1286,22 @@
       if (viewId === 'dashboard') { document.getElementById('pageTitle').textContent = 'Dashboard Overview'; renderDashboard(); }
       else if (viewId === 'global-stamper') { document.getElementById('pageTitle').textContent = 'Bulk Photo Stamper'; renderGlobalStamper(); }
       renderSidebarWoList();
-      lucide.createIcons();
+      safeIcons();
     }
 
     function renderSidebarWoList() {
       const container = document.getElementById('sidebarWoList');
       container.innerHTML = '';
-      state.workOrders.forEach(wo => {
+      const q = String((document.getElementById('sidebarWoSearch')?.value || '')).trim().toLowerCase();
+      const matches = (state.workOrders || []).filter(wo => {
+        if (!q) return true;
+        return String(wo.number || '').toLowerCase().includes(q) || String(wo.address || '').toLowerCase().includes(q);
+      });
+      if (!matches.length) {
+        container.innerHTML = `<div class="px-3 py-2 text-[11px] text-slate-500">No matching WO #</div>`;
+        return;
+      }
+      matches.forEach(wo => {
         const active = !document.getElementById('view-workspace').classList.contains('hidden') && state.selectedWoId === wo.id;
         const btn = document.createElement('button');
         btn.className = `w-full text-left px-3 py-2 rounded-xl text-xs transition ${active ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}`;
@@ -1191,7 +1368,7 @@
       document.getElementById('wsStatusSelect').value = wo.status || 'New';
       showView('workspace');
       renderDetails(); renderWoPhotos(); renderBids(); renderInvoice(); renderVendorInvoice(); renderDocuments(); renderNotes(); renderQc();
-      lucide.createIcons();
+      safeIcons();
     }
 
     function renderDetails() {
@@ -1288,7 +1465,7 @@
         card.querySelector('.del-photo-btn').addEventListener('click', () => { woPhotosMap[wo.id] = all.filter(p => p.id !== photo.id); renderWoPhotos(); });
         grid.appendChild(card);
       });
-      lucide.createIcons();
+      safeIcons();
     }
 
     function handleWoFiles(files) {
@@ -1337,11 +1514,24 @@
         tr.querySelector('.del-bid-btn').addEventListener('click', () => { wo.bids = wo.bids.filter(b => b.id !== line.id); saveState(); renderBids(); });
         tbody.appendChild(tr);
       });
-      updateBidTotalsUi(wo); lucide.createIcons();
+      updateBidTotalsUi(wo); safeIcons();
     }
 
     function ensureInvoice(wo) {
-      if (!wo.invoice) wo.invoice = { number: 'INV-' + wo.number.replace(/^WO-?/i, ''), date: new Date().toISOString().slice(0, 10), status: 'Draft', taxPct: 0, discount: 0, items: [] };
+      if (!wo.invoice) {
+        wo.invoice = {
+          billFrom: 'Mercy Construction INC',
+          billTo: wo.client || '',
+          number: 'INV-' + wo.number.replace(/^WO-?/i, ''),
+          date: new Date().toISOString().slice(0, 10),
+          status: 'Draft',
+          taxPct: 0,
+          discount: 0,
+          items: []
+        };
+      }
+      if (!wo.invoice.billFrom) wo.invoice.billFrom = 'Mercy Construction INC';
+      if (wo.invoice.billTo === undefined) wo.invoice.billTo = wo.client || '';
       return wo.invoice;
     }
 
@@ -1361,6 +1551,8 @@
     function renderInvoice() {
       const wo = getSelectedWo(); if (!wo) return;
       const inv = ensureInvoice(wo);
+      document.getElementById('invBillFrom').value = inv.billFrom || 'Mercy Construction INC';
+      document.getElementById('invBillTo').value = inv.billTo || '';
       document.getElementById('invNumber').value = inv.number; document.getElementById('invDate').value = inv.date;
       document.getElementById('invStatus').value = inv.status; document.getElementById('invTaxPct').value = inv.taxPct; document.getElementById('invDiscount').value = inv.discount;
       const tbody = document.getElementById('invTableBody'); tbody.innerHTML = '';
@@ -1378,7 +1570,7 @@
         tr.querySelector('.del-inv-btn').addEventListener('click', () => { inv.items = inv.items.filter(x => x.id !== item.id); saveState(); renderInvoice(); });
         tbody.appendChild(tr);
       });
-      updateInvoiceTotals(wo); lucide.createIcons();
+      updateInvoiceTotals(wo); safeIcons();
     }
 
     function ensureVendorInvoice(wo) {
@@ -1423,7 +1615,7 @@
         tr.querySelector('.del-vinv-btn').addEventListener('click', () => { vInv.items = vInv.items.filter(x => x.id !== item.id); saveState(); renderVendorInvoice(); });
         tbody.appendChild(tr);
       });
-      updateVendorInvoiceTotals(wo); lucide.createIcons();
+      updateVendorInvoiceTotals(wo); safeIcons();
     }
 
     function downloadInvoicePdf() {
@@ -1434,12 +1626,37 @@
       doc.setFillColor(30, 58, 138); doc.rect(0, 0, 612, 86, 'F');
       doc.setTextColor(255, 255, 255); doc.setFontSize(22); doc.setFont(undefined, 'bold'); doc.text('INVOICE', 40, 48);
       doc.setFontSize(10); doc.setFont(undefined, 'normal'); doc.text(`Invoice #: ${inv.number}`, 410, 48);
-      doc.setTextColor(30, 41, 59); doc.text(`${wo.number} • ${wo.address}`, 40, 125);
-      let y = 175;
+      doc.setTextColor(30, 41, 59);
+      doc.setFont(undefined, 'bold'); doc.text(`Bill From: ${inv.billFrom || 'Mercy Construction INC'}`, 40, 118);
+      doc.setFont(undefined, 'normal'); doc.text(`Bill To: ${inv.billTo || wo.client || ''}`, 40, 134);
+      doc.text(`${wo.number} • ${wo.address}`, 40, 150);
+      let y = 185;
       inv.items.forEach(item => { doc.text(`${item.description} (${item.qty} x ${fmtMoney(item.rate)})`, 40, y); y += 18; });
       doc.setFont(undefined, 'bold'); doc.text(`Total Due: ${fmtMoney(grand)}`, 40, y + 18);
       doc.save(`${inv.number || 'invoice'}.pdf`);
-      showToast('Invoice PDF downloaded');
+      showToast('Client Invoice PDF downloaded');
+    }
+
+    function downloadVendorInvoicePdf() {
+      const wo = getSelectedWo(); if (!wo || !window.jspdf?.jsPDF) return;
+      const vInv = ensureVendorInvoice(wo);
+      const total = updateVendorInvoiceTotals(wo);
+      const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' });
+      doc.setFillColor(180, 83, 9); doc.rect(0, 0, 612, 86, 'F');
+      doc.setTextColor(255, 255, 255); doc.setFontSize(20); doc.setFont(undefined, 'bold'); doc.text('VENDOR INVOICE / PAYOUT', 40, 48);
+      doc.setFontSize(10); doc.setFont(undefined, 'normal'); doc.text(`Invoice #: ${vInv.number || ''}`, 410, 48);
+      doc.setTextColor(30, 41, 59);
+      doc.setFont(undefined, 'bold'); doc.text(`Vendor / Crew: ${vInv.vendorName || 'N/A'}`, 40, 118);
+      doc.setFont(undefined, 'normal'); doc.text(`Status: ${vInv.status || 'Pending'} • Date: ${vInv.date || ''}`, 40, 134);
+      doc.text(`${wo.number} • ${wo.address}`, 40, 150);
+      let y = 185;
+      vInv.items.forEach(item => {
+        doc.text(`${item.description} (${item.qty} x ${fmtMoney(item.rate)}) = ${fmtMoney(Number(item.qty) * Number(item.rate))}`, 40, y);
+        y += 18;
+      });
+      doc.setFont(undefined, 'bold'); doc.text(`Total Vendor Payable: ${fmtMoney(total)}`, 40, y + 18);
+      doc.save(`${vInv.number || 'vendor_invoice'}.pdf`);
+      showToast('Vendor Invoice PDF downloaded');
     }
 
     function renderDocuments() {
@@ -1460,7 +1677,7 @@
         row.querySelector('.del-doc').addEventListener('click', () => { wo.documents = wo.documents.filter(x => x.id !== d.id); saveState(); renderDocuments(); });
         list.appendChild(row);
       });
-      lucide.createIcons();
+      safeIcons();
     }
 
     function handleDocFiles(files) {
@@ -1493,7 +1710,7 @@
         card.querySelector('.del-note').addEventListener('click', () => { wo.notes = wo.notes.filter(x => x.id !== n.id); saveState(); renderNotes(); });
         list.appendChild(card);
       });
-      lucide.createIcons();
+      safeIcons();
     }
 
     function renderQc() {
@@ -1517,15 +1734,29 @@
     function renderGlobalStamper() {
       document.getElementById('glCount').textContent = `${glPhotos.length} loaded`;
       const cvs = document.getElementById('glPreviewCanvas'), thumbs = document.getElementById('glThumbs'); thumbs.innerHTML = '';
-      if (!glPhotos.length) return;
-      if (glSelectedIdx >= glPhotos.length) glSelectedIdx = 0;
-      const p = glPhotos[glSelectedIdx], override = document.getElementById('glDateOverride').value;
-      drawStampedCanvas(cvs, p.img, [[document.getElementById('glTag').value.trim(), document.getElementById('glWo').value.trim()].filter(Boolean).join(' • '), document.getElementById('glAddr').value.trim(), fmtStampDate(override ? new Date(override) : p.date, document.getElementById('glDateFmt').value)], { pos: document.getElementById('glPos').value, color: document.getElementById('glColor').value, fontSizePct: 2.8, opacity: 70 });
-      glPhotos.forEach((ph, idx) => {
-        const b = document.createElement('button');
-        b.className = `px-2.5 py-1 rounded-lg border text-[11px] font-semibold whitespace-nowrap ${idx === glSelectedIdx ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-600 border-slate-200'}`;
-        b.textContent = ph.name; b.addEventListener('click', () => { glSelectedIdx = idx; renderGlobalStamper(); });
-        thumbs.appendChild(b);
+      if (!glPhotos.length) {
+        const ctx = cvs.getContext('2d');
+        cvs.width = 640; cvs.height = 240;
+        ctx.fillStyle = '#f1f5f9'; ctx.fillRect(0, 0, 640, 240);
+        ctx.fillStyle = '#94a3b8'; ctx.font = '600 14px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Upload photos to preview stamped output', 320, 125);
+        return;
+      }
+      const cur = glPhotos[glSelectedIdx] || glPhotos[0];
+      const override = document.getElementById('glDateOverride').value;
+      const lines = [
+        [document.getElementById('glTag').value.trim(), document.getElementById('glWo').value.trim()].filter(Boolean).join(' • '),
+        document.getElementById('glAddr').value.trim(),
+        fmtStampDate(override ? new Date(override) : cur.date, document.getElementById('glDateFmt').value)
+      ];
+      drawStampedCanvas(cvs, cur.img, lines, { pos: document.getElementById('glPos').value, color: document.getElementById('glColor').value, fontSizePct: 2.8, opacity: 70 });
+      glPhotos.forEach((p, idx) => {
+        const t = document.createElement('button');
+        t.type = 'button';
+        t.className = `px-2.5 py-1 rounded-lg border text-[11px] font-semibold flex-shrink-0 ${idx === glSelectedIdx ? 'bg-brand-600 text-white border-brand-600' : 'bg-slate-50 text-slate-700 border-slate-200'}`;
+        t.textContent = p.name;
+        t.addEventListener('click', () => { glSelectedIdx = idx; renderGlobalStamper(); });
+        thumbs.appendChild(t);
       });
     }
 
@@ -1533,17 +1764,237 @@
       Array.from(files).forEach(file => {
         if (!file.type.startsWith('image/')) return;
         const r = new FileReader();
-        r.onload = (ev) => { const img = new Image(); img.onload = () => { glPhotos.push({ name: file.name, img, date: new Date(file.lastModified || Date.now()) }); renderGlobalStamper(); }; img.src = ev.target.result; };
+        r.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            glPhotos.push({ id: 'gl-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name: file.name, img, date: new Date(file.lastModified || Date.now()) });
+            glSelectedIdx = glPhotos.length - 1;
+            renderGlobalStamper();
+          };
+          img.src = ev.target.result;
+        };
         r.readAsDataURL(file);
       });
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      populateWoTypeSelects(); loadState(); populateClientSuggestions(); renderSidebarWoList(); renderDashboard(); lucide.createIcons();
+      loadState();
+      populateWoTypeSelects();
+      populateClientSuggestions();
+      renderSidebarWoList();
+      renderDashboard();
+      safeIcons();
+
+      const authGate = document.getElementById('authGateModal');
+      const authTabLogin = document.getElementById('authTabLogin');
+      const authTabSignup = document.getElementById('authTabSignup');
+      const authLoginForm = document.getElementById('authLoginForm');
+      const authSignupForm = document.getElementById('authSignupForm');
+      const authErrorMsg = document.getElementById('authErrorMsg');
+      const authInfoMsg = document.getElementById('authInfoMsg');
+      const signupErrorMsg = document.getElementById('signupErrorMsg');
+
+      function showSignupMsg(msg) {
+        if (!signupErrorMsg) return;
+        if (!msg) {
+          signupErrorMsg.classList.add('hidden');
+          signupErrorMsg.textContent = '';
+          return;
+        }
+        signupErrorMsg.textContent = msg;
+        signupErrorMsg.classList.remove('hidden');
+      }
+
+      function showAuthMsg(msg, isError = true) {
+        authErrorMsg.classList.add('hidden');
+        authInfoMsg.classList.add('hidden');
+        if (!msg) return;
+        if (isError) {
+          authErrorMsg.textContent = msg;
+          authErrorMsg.classList.remove('hidden');
+        } else {
+          authInfoMsg.textContent = msg;
+          authInfoMsg.classList.remove('hidden');
+        }
+      }
+
+      authTabLogin.addEventListener('click', () => {
+        authTabLogin.className = 'flex-1 py-2.5 text-xs font-bold border-b-2 border-brand-600 text-brand-700';
+        authTabSignup.className = 'flex-1 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700';
+        authLoginForm.classList.remove('hidden');
+        authSignupForm.classList.add('hidden');
+        showAuthMsg('');
+        showSignupMsg('');
+      });
+
+      authTabSignup.addEventListener('click', () => {
+        authTabSignup.className = 'flex-1 py-2.5 text-xs font-bold border-b-2 border-brand-600 text-brand-700';
+        authTabLogin.className = 'flex-1 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700';
+        authSignupForm.classList.remove('hidden');
+        authLoginForm.classList.add('hidden');
+        showAuthMsg('');
+        showSignupMsg('');
+      });
+
+      let memorySessionUser = null;
+      function readSessionUser() {
+        try {
+          const raw = sessionStorage.getItem('preservops_session_user');
+          if (raw) return JSON.parse(raw);
+        } catch (_) {}
+        return memorySessionUser;
+      }
+      function writeSessionUser(user) {
+        memorySessionUser = user;
+        try {
+          if (user) sessionStorage.setItem('preservops_session_user', JSON.stringify(user));
+          else sessionStorage.removeItem('preservops_session_user');
+        } catch (_) {}
+      }
+
+      function callJsonpAction(payload, timeoutMs = 15000) {
+        return new Promise((resolve, reject) => {
+          const cbName = '__preservAuthCb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+          const script = document.createElement('script');
+          let done = false;
+          const cleanup = () => {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+            if (script.parentNode) script.parentNode.removeChild(script);
+          };
+          const timer = setTimeout(() => {
+            cleanup();
+            reject(new Error('Request timed out. Check Apps Script deployment access (Anyone).'));
+          }, timeoutMs);
+
+          window[cbName] = (data) => {
+            cleanup();
+            resolve(data);
+          };
+
+          const params = new URLSearchParams({
+            action: payload.action || '',
+            name: payload.name || '',
+            email: payload.email || '',
+            password: payload.password || '',
+            callback: cbName
+          });
+          script.src = `${CLOUD_SYNC_URL}?${params.toString()}`;
+          script.onerror = () => {
+            cleanup();
+            reject(new Error('Blocked or unreachable in Google Sites iframe. Verify Apps Script is deployed as Anyone.'));
+          };
+          document.body.appendChild(script);
+        });
+      }
+
+      async function postAuthAction(payload) {
+        const isEmbedded = window.self !== window.top;
+        if (!isEmbedded) {
+          try {
+            const res = await fetch(CLOUD_SYNC_URL, {
+              method: 'POST',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify(payload)
+            });
+            const rawText = await res.text();
+            const parsed = JSON.parse(rawText);
+            if (parsed && typeof parsed === 'object') return parsed;
+          } catch (_) {
+            // Fall through to JSONP for CORS/iframe restrictions
+          }
+        }
+        return await callJsonpAction(payload);
+      }
+
+      authSignupForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showSignupMsg('');
+        const name = document.getElementById('signupName').value.trim();
+        const email = document.getElementById('signupEmail').value.trim().toLowerCase();
+        const password = document.getElementById('signupPassword').value;
+        const confirmPassword = document.getElementById('signupPasswordConfirm').value;
+
+        if (!name) { showSignupMsg('Please enter your full name.'); return; }
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showSignupMsg('Please enter a valid email address.'); return; }
+        if (password.length < 4) { showSignupMsg('Password must be at least 4 characters.'); return; }
+        if (password !== confirmPassword) { showSignupMsg('Passwords do not match.'); return; }
+
+        const btn = document.getElementById('signupSubmitBtn');
+        btn.disabled = true; btn.textContent = 'Sending Request...';
+        try {
+          const data = await postAuthAction({ action: 'signup', name, email, password });
+          if (data && data.ok) {
+            authTabLogin.click();
+            document.getElementById('loginEmail').value = email;
+            showAuthMsg(data.message || 'Approval email sent to shazol266office@gmail.com.', false);
+            authSignupForm.reset();
+          } else {
+            showSignupMsg((data && data.error) || 'Signup failed. Please try again.');
+          }
+        } catch (err) {
+          showSignupMsg(err && err.message ? err.message : 'Network error. Make sure Code.gs is deployed as a New version.');
+        } finally {
+          btn.disabled = false; btn.textContent = 'Send Approval Request';
+        }
+      });
+
+      authLoginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('loginSubmitBtn');
+        btn.disabled = true; btn.textContent = 'Signing in...';
+        showAuthMsg('');
+        try {
+          const data = await postAuthAction({
+            action: 'login',
+            email: document.getElementById('loginEmail').value.trim().toLowerCase(),
+            password: document.getElementById('loginPassword').value
+          });
+          if (data && data.ok && data.user) {
+            writeSessionUser(data.user);
+            if (data.token) {
+              try { localStorage.setItem(PASSCODE_STORAGE_KEY, data.token); } catch (_) {}
+            }
+            document.getElementById('activeUserEmail').textContent = data.user.email;
+            document.getElementById('activeUserRow').classList.remove('hidden');
+            authGate.classList.add('hidden');
+            showToast(`Welcome, ${data.user.name}`);
+            loadFromCloud().then(cloudState => {
+              if (cloudState && Array.isArray(cloudState.workOrders) && cloudState.workOrders.length) {
+                state = cloudState; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+                saveToIdb(state); populateClientSuggestions(); renderSidebarWoList(); renderDashboard();
+              }
+            });
+          } else {
+            showAuthMsg((data && data.error) || 'Login failed.');
+          }
+        } catch (err) {
+          showAuthMsg(err && err.message ? err.message : 'Network error. Make sure Code.gs is deployed as a New version.');
+        } finally {
+          btn.disabled = false; btn.textContent = 'Sign In to Workspace';
+        }
+      });
+
+      document.getElementById('logoutBtn').addEventListener('click', () => {
+        writeSessionUser(null);
+        location.reload();
+      });
+
+      try {
+        const activeUser = readSessionUser();
+        if (activeUser && activeUser.email) {
+          document.getElementById('activeUserEmail').textContent = activeUser.email;
+          document.getElementById('activeUserRow').classList.remove('hidden');
+          authGate.classList.add('hidden');
+        }
+      } catch (_) {}
 
       loadFromIdb().then(idbState => {
         if (idbState && Array.isArray(idbState.workOrders) && idbState.workOrders.length) {
-          state = idbState; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+          state = idbState; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
           populateClientSuggestions(); renderSidebarWoList(); renderDashboard();
         }
       });
@@ -1551,12 +2002,10 @@
       loadFromCloud().then(cloudState => {
         if (cloudState && cloudState.unauthorized) {
           setSyncLabel('Passcode Required', false);
-          const entered = window.prompt('Enter your team passcode to sync with Google Sheets:');
-          if (entered !== null) { localStorage.setItem(PASSCODE_STORAGE_KEY, entered.trim()); location.reload(); }
           return;
         }
         if (cloudState && Array.isArray(cloudState.workOrders) && cloudState.workOrders.length) {
-          state = cloudState; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+          state = cloudState; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
           saveToIdb(state); populateClientSuggestions(); renderSidebarWoList(); renderDashboard();
           if (state.selectedWoId && !document.getElementById('view-workspace').classList.contains('hidden')) openWorkOrder(state.selectedWoId);
           showToast('Synced from Google Sheet');
@@ -1566,7 +2015,7 @@
       document.getElementById('setPasscodeBtn').addEventListener('click', () => {
         const next = window.prompt('Enter team passcode (must match TEAM_PASSCODE in Code.gs):', getTeamToken());
         if (next === null) return;
-        localStorage.setItem(PASSCODE_STORAGE_KEY, next.trim());
+        try { localStorage.setItem(PASSCODE_STORAGE_KEY, next.trim()); } catch (_) {}
         showToast('Passcode updated');
         loadFromCloud().then(res => { if (res && Array.isArray(res.workOrders)) location.reload(); });
       });
@@ -1606,7 +2055,7 @@
         const r = new FileReader();
         r.onload = (ev) => {
           try { const p = JSON.parse(ev.target.result); if (!Array.isArray(p.workOrders)) throw 0; state = p; saveState(); populateClientSuggestions(); showView('dashboard'); showToast('Backup imported'); }
-          catch { showToast('Invalid backup'); }
+          catch (_) { showToast('Invalid backup'); }
           impInp.value = '';
         };
         r.readAsText(f);
@@ -1614,26 +2063,45 @@
 
       document.getElementById('mobileMenuBtn').addEventListener('click', () => document.getElementById('sidebarNav').classList.toggle('hidden'));
       document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => showView(btn.dataset.nav)));
+      document.querySelectorAll('.wstab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.wstab;
+          document.querySelectorAll('.wstab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'wstab-' + tab));
+          document.querySelectorAll('.wstab-btn').forEach(b => {
+            const active = b.dataset.wstab === tab;
+            b.classList.toggle('bg-brand-600', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('text-slate-600', !active);
+          });
+        });
+      });
       document.getElementById('backToDashBtn').addEventListener('click', () => showView('dashboard'));
       document.getElementById('dashSearch').addEventListener('input', renderDashboard);
       document.getElementById('dashStatusFilter').addEventListener('change', renderDashboard);
+      document.getElementById('sidebarWoSearch').addEventListener('input', renderSidebarWoList);
 
-      document.querySelectorAll('.wstab-btn').forEach(btn => btn.addEventListener('click', () => {
-        const t = btn.dataset.wstab;
-        document.querySelectorAll('.wstab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'wstab-' + t));
-        document.querySelectorAll('.wstab-btn').forEach(b => {
-          const active = b.dataset.wstab === t;
-          b.className = `wstab-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition ${active ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`;
-        });
-      }));
-
-      document.getElementById('wsClientEdit').addEventListener('input', (e) => { const wo = getSelectedWo(); if (!wo) return; wo.client = e.target.value; document.getElementById('detClient').value = wo.client; saveState(); });
-      document.getElementById('wsTypeEdit').addEventListener('change', (e) => { const wo = getSelectedWo(); if (!wo) return; wo.type = e.target.value; ensureSelectValue(document.getElementById('detType'), wo.type); saveState(); });
+      const headerWoSearch = document.getElementById('headerWoSearch');
+      const jumpToOrderByNumber = () => {
+        const query = String(headerWoSearch.value || '').trim().toLowerCase();
+        if (!query) return;
+        const exact = state.workOrders.find(w => String(w.number || '').trim().toLowerCase() === query);
+        const partial = exact || state.workOrders.find(w => String(w.number || '').toLowerCase().includes(query));
+        if (partial) {
+          openWorkOrder(partial.id);
+          showToast(`Opened ${partial.number}`);
+        } else {
+          showToast(`No work order found for "${headerWoSearch.value.trim()}"`);
+        }
+      };
+      headerWoSearch.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); jumpToOrderByNumber(); }
+      });
+      headerWoSearch.addEventListener('change', jumpToOrderByNumber);
 
       [
-        ['detWoNumber', 'number', () => { const wo = getSelectedWo(); if (wo) { document.getElementById('wsWoNumber').textContent = wo.number; renderSidebarWoList(); } }],
+        ['detWoNumber', 'number', () => { const wo = getSelectedWo(); if (wo) { document.getElementById('wsWoNumber').textContent = wo.number; document.getElementById('pageTitle').textContent = `${wo.number} • Workspace`; renderSidebarWoList(); populateClientSuggestions(); } }],
         ['detAddress', 'address', () => { const wo = getSelectedWo(); if (wo) { document.getElementById('wsAddress').textContent = wo.address; renderSidebarWoList(); } }],
-        ['detClient', 'client', () => { const wo = getSelectedWo(); if (wo) document.getElementById('wsClientEdit').value = wo.client; }],
+        ['detClient', 'client', () => { const wo = getSelectedWo(); if (wo) { document.getElementById('wsClientEdit').value = wo.client; populateClientSuggestions(); } }],
         ['detType', 'type', () => { const wo = getSelectedWo(); if (wo) ensureSelectValue(document.getElementById('wsTypeEdit'), wo.type); }],
         ['detDueDate', 'dueDate', () => { const wo = getSelectedWo(); if (wo) document.getElementById('wsDueDate').textContent = `Due: ${wo.dueDate || '—'}`; }],
         ['detLockbox', 'lockboxCode'], ['detCrew', 'assignedCrew'], ['detOccupancy', 'occupancy'],
@@ -1673,7 +2141,8 @@
           accessNotes: document.getElementById('newWoAccessNotes').value.trim(),
           scope: document.getElementById('newWoScope').value.trim(),
           status: 'New', bidStatus: 'Pending', bids: [],
-          invoice: { number: 'INV-' + num.replace(/^WO-?/i, ''), date: new Date().toISOString().slice(0, 10), status: 'Draft', taxPct: 0, discount: 0, items: [] },
+          invoice: { billFrom: 'Mercy Construction INC', billTo: document.getElementById('newWoClient').value.trim(), number: 'INV-' + num.replace(/^WO-?/i, ''), date: new Date().toISOString().slice(0, 10), status: 'Draft', taxPct: 0, discount: 0, items: [] },
+          vendorInvoice: { vendorName: document.getElementById('newWoCrew').value.trim(), number: 'VINV-' + num.replace(/^WO-?/i, ''), date: new Date().toISOString().slice(0, 10), status: 'Pending', items: [] },
           documents: [], notes: [], qcChecklist: DEFAULT_QC.map(c => ({ ...c })), qcNotes: ''
         };
         state.workOrders.unshift(newWo); saveState(); populateClientSuggestions();
@@ -1703,12 +2172,17 @@
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' })); a.download = `${wo.number}_bids.csv`; a.click();
       });
 
-      ['invNumber','invDate','invStatus','invTaxPct','invDiscount'].forEach(id => document.getElementById(id).addEventListener('input', () => {
-        const wo = getSelectedWo(); if (!wo) return; const inv = ensureInvoice(wo);
-        inv.number = document.getElementById('invNumber').value; inv.date = document.getElementById('invDate').value; inv.status = document.getElementById('invStatus').value;
-        inv.taxPct = parseFloat(document.getElementById('invTaxPct').value || 0); inv.discount = parseFloat(document.getElementById('invDiscount').value || 0);
-        saveState(); updateInvoiceTotals(wo);
-      }));
+      ['invBillFrom','invBillTo','invNumber','invDate','invStatus','invTaxPct','invDiscount'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+          const wo = getSelectedWo(); if (!wo) return; const inv = ensureInvoice(wo);
+          inv.billFrom = document.getElementById('invBillFrom').value;
+          inv.billTo = document.getElementById('invBillTo').value;
+          inv.number = document.getElementById('invNumber').value; inv.date = document.getElementById('invDate').value; inv.status = document.getElementById('invStatus').value;
+          inv.taxPct = parseFloat(document.getElementById('invTaxPct').value || 0); inv.discount = parseFloat(document.getElementById('invDiscount').value || 0);
+          saveState(); updateInvoiceTotals(wo);
+        });
+      });
       document.getElementById('invImportBidBtn').addEventListener('click', () => { const wo = getSelectedWo(); if (!wo) return; ensureInvoice(wo).items = (wo.bids || []).map(b => ({ id: 'i-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), description: b.description, qty: b.qty, rate: Number((Number(b.unitCost)*(1+Number(b.markup)/100)).toFixed(2)) })); saveState(); renderInvoice(); });
       document.getElementById('invAddLineBtn').addEventListener('click', () => { const wo = getSelectedWo(); if (!wo) return; ensureInvoice(wo).items.push({ id: 'i-' + Date.now(), description: 'Service line item', qty: 1, rate: 0 }); saveState(); renderInvoice(); });
       document.getElementById('invExportCsvBtn').addEventListener('click', () => {
@@ -1753,6 +2227,7 @@
         vInv.items.forEach(i => rows.push([`"${String(vInv.vendorName || '').replace(/"/g, '""')}"`, vInv.number, vInv.status, `"${String(i.description).replace(/"/g, '""')}"`, i.qty, i.rate, (Number(i.qty) * Number(i.rate)).toFixed(2)]));
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' })); a.download = `${vInv.number || 'vendor_invoice'}.csv`; a.click();
       });
+      document.getElementById('vInvDownloadPdfBtn').addEventListener('click', downloadVendorInvoicePdf);
 
       const docDrop = document.getElementById('docDropzone'), docInp = document.getElementById('docInput');
       docDrop.addEventListener('click', () => docInp.click()); docInp.addEventListener('change', (e) => handleDocFiles(e.target.files));
