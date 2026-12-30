@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PreservOps — Property Preservation Work Order Suite</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#1e3a8a'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- JSZip for bulk ZIP export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- jsPDF for direct client-side Invoice PDF download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      main { overflow: visible !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside class="no-print w-full lg:w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-800">
+      <div class="p-4 flex items-center justify-between lg:justify-start gap-3 border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center shadow-lg shadow-brand-600/30">
+            <i data-lucide="shield-check" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <div class="text-sm font-extrabold tracking-tight text-white">PreservOps</div>
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Field Service Suite</div>
+          </div>
+        </div>
+        <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <nav id="sidebarNav" class="hidden lg:flex flex-col flex-1 p-3 space-y-1 custom-scroll overflow-y-auto">
+        <button data-nav="dashboard" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold bg-brand-600 text-white transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Dashboard</span>
+        </button>
+        <button data-nav="global-stamper" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition">
+          <i data-lucide="stamp" class="w-4 h-4"></i>
+          <span>Bulk Photo Stamper</span>
+        </button>
+
+        <div class="pt-4 pb-1.5 px-3 flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Work Orders</span>
+          <button id="sidebarNewWoBtn" class="text-[10px] font-semibold text-brand-400 hover:text-brand-300 flex items-center gap-0.5">
+            <i data-lucide="plus" class="w-3 h-3"></i> New
+          </button>
+        </div>
+        <div id="sidebarWoList" class="space-y-1"></div>
+      </nav>
+
+      <div class="hidden lg:block p-3 border-t border-slate-800 text-[11px] text-slate-400 space-y-2">
+        <div class="flex items-center justify-between">
+          <span>Sheet Sync</span>
+          <span id="syncStatusLabel" class="inline-flex items-center gap-1 text-emerald-400 font-semibold">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Connected
+          </span>
+        </div>
+        <div class="flex gap-1.5">
+          <button id="exportBackupBtn" class="flex-1 px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-[10px] transition">Export</button>
+          <button id="importBackupBtn" class="flex-1 px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-[10px] transition">Import</button>
+          <button id="setPasscodeBtn" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-[10px] transition" title="Set Team Passcode">Key</button>
+          <button id="copyShareInfoBtn" class="px-2 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-white font-semibold text-[10px] transition" title="Copy Team Setup Info">Share</button>
+          <input id="importBackupInput" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Bar -->
+      <header class="no-print bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <h1 id="pageTitle" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Dashboard Overview</h1>
+          <span id="saveIndicator" class="hidden text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+            Synced
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="headerNewWoBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>New Work Order</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ==================== VIEW: DASHBOARD ==================== -->
+      <section id="view-dashboard" class="p-4 sm:p-6 space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Total Work Orders</span>
+              <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="briefcase" class="w-4 h-4"></i></div>
+            </div>
+            <div id="kpiTotal" class="mt-2 text-2xl font-extrabold text-slate-900">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">In Progress / Open</span>
+              <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="clock" class="w-4 h-4"></i></div>
+            </div>
+            <div id="kpiActive" class="mt-2 text-2xl font-extrabold text-slate-900">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Completed / QC</span>
+              <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-4 h-4"></i></div>
+            </div>
+            <div id="kpiDone" class="mt-2 text-2xl font-extrabold text-slate-900">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Est. Bid Volume</span>
+              <div class="w-8 h-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center"><i data-lucide="dollar-sign" class="w-4 h-4"></i></div>
+            </div>
+            <div id="kpiBidVol" class="mt-2 text-2xl font-extrabold text-slate-900">$0.00</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 class="text-sm font-bold text-slate-900">Recent Work Orders</h2>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="dashSearch" type="text" placeholder="Search WO#, address, client, type..." class="pl-9 pr-3 py-1.5 w-64 max-w-full rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-brand-500" />
+              </div>
+              <select id="dashStatusFilter" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:border-brand-500">
+                <option value="ALL">All Statuses</option>
+                <option value="New">New</option>
+                <option value="In Progress">In Progress</option>
+                <option value="QC Review">QC Review</option>
+                <option value="Submitted">Submitted</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px]">
+                  <th class="px-4 py-3 font-bold">WO #</th>
+                  <th class="px-4 py-3 font-bold">Property Address</th>
+                  <th class="px-4 py-3 font-bold">Client</th>
+                  <th class="px-4 py-3 font-bold">Type</th>
+                  <th class="px-4 py-3 font-bold">Due Date</th>
+                  <th class="px-4 py-3 font-bold">Status</th>
+                  <th class="px-4 py-3 font-bold text-right">Bid Total</th>
+                  <th class="px-4 py-3 font-bold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="dashWoTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: WORK ORDER WORKSPACE ==================== -->
+      <section id="view-workspace" class="hidden p-4 sm:p-6 space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-2 min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="backToDashBtn" class="no-print inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                  <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back
+                </button>
+                <span id="wsWoNumber" class="font-mono text-sm font-extrabold text-brand-700 bg-brand-50 border border-brand-200 px-2.5 py-0.5 rounded-lg">WO-0000</span>
+                <span id="wsAddress" class="text-sm sm:text-base font-bold text-slate-900 truncate">Property Address</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-xs">
+                <label class="flex items-center gap-1.5 text-slate-500 font-medium">
+                  <span>Client:</span>
+                  <input id="wsClientEdit" type="text" list="clientNameSuggestions" class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-800 font-semibold text-xs focus:outline-none focus:border-brand-500 w-44 sm:w-52" />
+                </label>
+                <label class="flex items-center gap-1.5 text-slate-500 font-medium">
+                  <span>WO Type:</span>
+                  <select id="wsTypeEdit" class="wo-type-select px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-800 font-semibold text-xs focus:outline-none focus:border-brand-500 w-48 sm:w-56"></select>
+                </label>
+                <span id="wsDueDate" class="text-slate-500 font-medium"></span>
+              </div>
+            </div>
+
+            <div class="no-print flex flex-wrap items-center gap-2">
+              <select id="wsStatusSelect" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-brand-500">
+                <option value="New">New</option>
+                <option value="In Progress">In Progress</option>
+                <option value="QC Review">QC Review</option>
+                <option value="Submitted">Submitted</option>
+                <option value="Completed">Completed</option>
+              </select>
+              <button id="deleteWoBtn" title="Delete Work Order" class="p-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="no-print mt-5 pt-3 border-t border-slate-100 flex flex-wrap gap-1.5">
+            <button data-wstab="details" class="wstab-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Details
+            </button>
+            <button data-wstab="photos" class="wstab-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-brand-600 text-white transition">
+              <i data-lucide="camera" class="w-3.5 h-3.5"></i> Photos &amp; Stamper
+            </button>
+            <button data-wstab="bids" class="wstab-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+              <i data-lucide="calculator" class="w-3.5 h-3.5"></i> Bids &amp; Estimates
+            </button>
+            <button data-wstab="invoice" class="wstab-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+              <i data-lucide="receipt" class="w-3.5 h-3.5"></i> Client Invoice
+            </button>
+            <button data-wstab="vendor-invoice" class="wstab-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+              <i data-lucide="truck" class="w-3.5 h-3.5"></i> Vendor Invoice
+            </button>
+            <button data-wstab="documents" class="wstab-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+              <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Documents
+            </button>
+            <button data-wstab="notes" class="wstab-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+              <i data-lucide="sticky-note" class="w-3.5 h-3.5"></i> Job Notes
+            </button>
+            <button data-wstab="qc" class="wstab-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+              <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i> QC Checklist
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 0: DETAILS -->
+        <div id="wstab-details" class="wstab-panel hidden">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Work Order Details</h3>
+                <p class="text-xs text-slate-500">All fields save automatically as you type</p>
+              </div>
+              <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">Auto-Saved</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Work Order #</label>
+                <input id="detWoNumber" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono font-bold text-brand-700 focus:outline-none focus:border-brand-500" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Property Address</label>
+                <input id="detAddress" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold focus:outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Client Name</label>
+                <input id="detClient" type="text" list="clientNameSuggestions" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Work Order Type</label>
+                <select id="detType" class="wo-type-select w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-brand-500"></select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Due Date</label>
+                <input id="detDueDate" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Lockbox / Access Code</label>
+                <input id="detLockbox" type="text" placeholder="e.g. 4815 (rear spigot)" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono focus:outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Assigned Crew / Contractor</label>
+                <input id="detCrew" type="text" placeholder="e.g. Mile High Crew A" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Property Occupancy</label>
+                <select id="detOccupancy" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-brand-500">
+                  <option value="Vacant">Vacant</option>
+                  <option value="Occupied">Occupied</option>
+                  <option value="Unknown">Unknown</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Client Reference / Loan #</label>
+                <input id="detLoanRef" type="text" placeholder="Optional reference #" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono focus:outline-none focus:border-brand-500" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Gate / Utility Notes</label>
+                <input id="detAccessNotes" type="text" placeholder="e.g. Water off at street, gate unlocked" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-brand-500" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Scope of Work / Client Instructions</label>
+              <textarea id="detScope" rows="4" placeholder="Enter detailed work order instructions, required photos, or special client rules..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-brand-500"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 1: PHOTOS -->
+        <div id="wstab-photos" class="wstab-panel space-y-4">
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <div class="xl:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 h-fit">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">Stamp Engine Settings</h3>
+                <span class="text-[10px] font-semibold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full">Live Preview</span>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Company / Tag Line</label>
+                <input id="woStampTag" type="text" value="PRESERVOPS FIELD" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Global Date/Time Override (optional)</label>
+                <input id="woGlobalDateOverride" type="datetime-local" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Date Stamp Format</label>
+                <select id="woStampDateFmt" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+                  <option value="date-time">Date + Clock Time (12-hr)</option>
+                  <option value="date-only">Date Only (MM/DD/YYYY)</option>
+                  <option value="date-time-24">Date + Clock Time (24-hr)</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Position</label>
+                  <select id="woStampPos" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+                    <option value="br">Bottom Right</option>
+                    <option value="bl">Bottom Left</option>
+                    <option value="tr">Top Right</option>
+                    <option value="tl">Top Left</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Text Color</label>
+                  <input id="woStampColor" type="color" value="#fde047" class="w-full h-8 p-0.5 rounded-lg border border-slate-300 bg-white cursor-pointer" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Font Size (%)</label>
+                  <input id="woStampSize" type="range" min="1.6" max="5" step="0.2" value="2.8" class="w-full accent-brand-600" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">BG Opacity (%)</label>
+                  <input id="woStampOpacity" type="range" min="0" max="100" step="5" value="70" class="w-full accent-brand-600" />
+                </div>
+              </div>
+              <div class="pt-1 flex flex-wrap gap-3 text-[11px] font-medium text-slate-700">
+                <label class="inline-flex items-center gap-1.5"><input id="woShowWo" type="checkbox" checked class="rounded text-brand-600" /> WO#</label>
+                <label class="inline-flex items-center gap-1.5"><input id="woShowAddr" type="checkbox" checked class="rounded text-brand-600" /> Address</label>
+                <label class="inline-flex items-center gap-1.5"><input id="woShowCat" type="checkbox" checked class="rounded text-brand-600" /> Category</label>
+                <label class="inline-flex items-center gap-1.5"><input id="woShowDate" type="checkbox" checked class="rounded text-brand-600" /> Date</label>
+              </div>
+              <div class="pt-2 border-t border-slate-100 space-y-2">
+                <button id="woExportZipBtn" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                  <span>Export Stamped ZIP</span>
+                </button>
+                <button id="woClearPhotosBtn" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition">
+                  <i data-lucide="trash" class="w-3.5 h-3.5"></i> Clear Batch
+                </button>
+              </div>
+            </div>
+
+            <div class="xl:col-span-8 space-y-4">
+              <div id="woPhotoDropzone" class="bg-white rounded-2xl border-2 border-dashed border-slate-300 hover:border-brand-500 p-6 text-center transition cursor-pointer">
+                <input id="woPhotoInput" type="file" multiple accept="image/*" class="hidden" />
+                <div class="w-11 h-11 rounded-2xl bg-brand-50 text-brand-600 mx-auto flex items-center justify-center mb-2">
+                  <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                </div>
+                <p class="text-sm font-bold text-slate-800">Drop photos here or click to upload</p>
+                <p class="text-xs text-slate-500 mt-0.5">Categorize into Before / During / After / Bid • Auto-reads file date</p>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
+                  <button data-pcat="ALL" class="pcat-btn px-3 py-1 rounded-lg bg-slate-900 text-white">All</button>
+                  <button data-pcat="Before" class="pcat-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">Before</button>
+                  <button data-pcat="During" class="pcat-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">During</button>
+                  <button data-pcat="After" class="pcat-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">After</button>
+                  <button data-pcat="Bid" class="pcat-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">Bid</button>
+                </div>
+                <span id="woPhotoCount" class="text-xs font-semibold text-slate-500">0 photos</span>
+              </div>
+              <div id="woPhotoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: BIDS -->
+        <div id="wstab-bids" class="wstab-panel hidden">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Bids &amp; Estimates</h3>
+                <p class="text-xs text-slate-500">Itemized preservation repair scope with auto-calculated markup &amp; approval status</p>
+              </div>
+              <div class="no-print flex flex-wrap items-center gap-2">
+                <select id="woBidStatusSelect" title="Overall Bid Status" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+                  <option value="Pending">Bid: Pending</option>
+                  <option value="Submitted">Bid: Submitted</option>
+                  <option value="Approved">Bid: Approved</option>
+                  <option value="Denied">Bid: Denied</option>
+                </select>
+                <button id="addBidLineBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Line
+                </button>
+                <button id="exportCsvBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+                  <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Export CSV
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px]">
+                    <th class="px-4 py-3 w-32">Category</th>
+                    <th class="px-4 py-3 min-w-[200px]">Description</th>
+                    <th class="px-4 py-3 w-20">Qty</th>
+                    <th class="px-4 py-3 w-20">Unit</th>
+                    <th class="px-4 py-3 w-28">Unit Cost ($)</th>
+                    <th class="px-4 py-3 w-24">Markup %</th>
+                    <th class="px-4 py-3 w-28">Approval</th>
+                    <th class="px-4 py-3 w-28 text-right">Total ($)</th>
+                    <th class="no-print px-4 py-3 w-14 text-right">Del</th>
+                  </tr>
+                </thead>
+                <tbody id="bidTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+            <div class="p-4 sm:p-5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-end gap-4 sm:gap-8 text-xs">
+              <div class="flex items-center gap-2"><span class="text-slate-500 font-medium">Base Cost:</span><span id="bidBaseTotal" class="font-mono font-bold text-slate-800">$0.00</span></div>
+              <div class="flex items-center gap-2"><span class="text-slate-500 font-medium">Total Markup:</span><span id="bidMarkupTotal" class="font-mono font-bold text-emerald-700">$0.00</span></div>
+              <div class="flex items-center gap-2 text-sm"><span class="text-slate-700 font-bold">Grand Total:</span><span id="bidGrandTotal" class="font-mono font-extrabold text-brand-700">$0.00</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: INVOICE -->
+        <div id="wstab-invoice" class="wstab-panel hidden">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Client Invoice Generator</h3>
+                <p class="text-xs text-slate-500">Create, import from bids, export CSV, or download a formatted PDF for the client</p>
+              </div>
+              <div class="no-print flex flex-wrap items-center gap-2">
+                <button id="invImportBidBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-semibold">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Import from Bid
+                </button>
+                <button id="invAddLineBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Line
+                </button>
+                <button id="invExportCsvBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">
+                  <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> CSV
+                </button>
+                <button id="invDownloadPdfBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm">
+                  <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Download PDF
+                </button>
+                <button id="invPrintBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
+                </button>
+              </div>
+            </div>
+            <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50/70 border-b border-slate-200 text-xs">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Invoice #</label>
+                <input id="invNumber" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 font-mono font-semibold bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Invoice Date</label>
+                <input id="invDate" type="date" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Status</label>
+                <select id="invStatus" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+                  <option value="Draft">Draft</option>
+                  <option value="Sent">Sent</option>
+                  <option value="Approved">Approved</option>
+                  <option value="Paid">Paid</option>
+                  <option value="Overdue">Overdue</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tax %</label>
+                  <input id="invTaxPct" type="number" min="0" step="0.5" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Discount ($)</label>
+                  <input id="invDiscount" type="number" min="0" step="1" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono bg-white" />
+                </div>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px]">
+                    <th class="px-4 py-3 min-w-[240px]">Description</th>
+                    <th class="px-4 py-3 w-24">Qty</th>
+                    <th class="px-4 py-3 w-32">Rate ($)</th>
+                    <th class="px-4 py-3 w-32 text-right">Amount ($)</th>
+                    <th class="no-print px-4 py-3 w-14 text-right">Del</th>
+                  </tr>
+                </thead>
+                <tbody id="invTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+            <div class="p-4 sm:p-5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-end gap-4 sm:gap-8 text-xs">
+              <div><span class="text-slate-500 font-medium">Subtotal:</span> <span id="invSubtotal" class="font-mono font-bold text-slate-800 ml-1">$0.00</span></div>
+              <div><span class="text-slate-500 font-medium">Tax:</span> <span id="invTaxAmt" class="font-mono font-bold text-slate-800 ml-1">$0.00</span></div>
+              <div><span class="text-slate-500 font-medium">Discount:</span> <span id="invDiscAmt" class="font-mono font-bold text-rose-600 ml-1">-$0.00</span></div>
+              <div class="text-sm"><span class="text-slate-700 font-bold">Total Due:</span> <span id="invGrandTotal" class="font-mono font-extrabold text-brand-700 ml-1">$0.00</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3B: VENDOR INVOICE -->
+        <div id="wstab-vendor-invoice" class="wstab-panel hidden">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Vendor Invoice / Payout</h3>
+                <p class="text-xs text-slate-500">Track subcontractor bills, payout status, and vendor cost separately from client billing</p>
+              </div>
+              <div class="no-print flex flex-wrap items-center gap-2">
+                <button id="vInvImportBidBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Import Base Costs
+                </button>
+                <button id="vInvAddLineBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Line
+                </button>
+                <button id="vInvExportCsvBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">
+                  <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> CSV
+                </button>
+              </div>
+            </div>
+            <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50/70 border-b border-slate-200 text-xs">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Vendor / Crew Name</label>
+                <input id="vInvVendorName" type="text" placeholder="e.g. Mile High Crew A" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Vendor Invoice #</label>
+                <input id="vInvNumber" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 font-mono font-semibold bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Invoice Date</label>
+                <input id="vInvDate" type="date" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Payout Status</label>
+                <select id="vInvStatus" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+                  <option value="Pending">Pending</option>
+                  <option value="Received">Received</option>
+                  <option value="Approved">Approved</option>
+                  <option value="Paid">Paid</option>
+                  <option value="Disputed">Disputed</option>
+                </select>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px]">
+                    <th class="px-4 py-3 min-w-[240px]">Description</th>
+                    <th class="px-4 py-3 w-24">Qty</th>
+                    <th class="px-4 py-3 w-32">Vendor Rate ($)</th>
+                    <th class="px-4 py-3 w-32 text-right">Amount ($)</th>
+                    <th class="no-print px-4 py-3 w-14 text-right">Del</th>
+                  </tr>
+                </thead>
+                <tbody id="vInvTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+            <div class="p-4 sm:p-5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-end gap-4 sm:gap-8 text-xs">
+              <div class="text-sm"><span class="text-slate-700 font-bold">Total Vendor Payable:</span> <span id="vInvGrandTotal" class="font-mono font-extrabold text-amber-700 ml-1">$0.00</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: DOCUMENTS -->
+        <div id="wstab-documents" class="wstab-panel hidden space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Work Order Documents</h3>
+              <p class="text-xs text-slate-500">Upload PDFs, sign-offs, permits, receipts, and client guidelines</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <select id="docCategory" class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+                <option value="Client Instructions">Client Instructions</option>
+                <option value="Receipt / Invoice">Receipt / Invoice</option>
+                <option value="Permit / Violation">Permit / Violation</option>
+                <option value="Sign-Off / Waiver">Sign-Off / Waiver</option>
+                <option value="Other">Other</option>
+              </select>
+              <input id="docDescription" type="text" placeholder="Optional description..." class="md:col-span-2 px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div id="docDropzone" class="border-2 border-dashed border-slate-300 hover:border-brand-500 rounded-2xl p-6 text-center cursor-pointer transition">
+              <input id="docInput" type="file" multiple class="hidden" />
+              <i data-lucide="file-up" class="w-7 h-7 text-brand-600 mx-auto mb-1.5"></i>
+              <p class="text-sm font-bold text-slate-800">Drop documents here or click to upload</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">PDF, PNG, JPG, TXT, DOCX • Files &gt; 1MB kept for current session</p>
+            </div>
+            <div id="docList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
+          </div>
+        </div>
+
+        <!-- TAB 5: NOTES -->
+        <div id="wstab-notes" class="wstab-panel hidden space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Job Notes &amp; Activity Log</h3>
+              <p class="text-xs text-slate-500">Track crew updates, client calls, access codes, and pinned alerts</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+              <input id="noteAuthor" type="text" placeholder="Author (e.g. Field Tech)" value="Field Tech" class="px-3 py-2 rounded-xl border border-slate-300" />
+              <select id="noteCategory" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="General">General</option>
+                <option value="Client">Client</option>
+                <option value="Crew">Crew</option>
+                <option value="Access">Access</option>
+                <option value="Alert">Alert</option>
+              </select>
+              <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-700">
+                <input id="notePinned" type="checkbox" class="rounded text-amber-500" /> Pin / Important
+              </label>
+              <button id="addNoteBtn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold transition">Post Note</button>
+            </div>
+            <textarea id="noteBody" rows="2" placeholder="Write a job note..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-brand-500"></textarea>
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+              <input id="noteSearch" type="text" placeholder="Search notes..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs w-56 max-w-full" />
+              <select id="noteFilterCat" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white">
+                <option value="ALL">All Categories</option>
+                <option value="General">General</option>
+                <option value="Client">Client</option>
+                <option value="Crew">Crew</option>
+                <option value="Access">Access</option>
+                <option value="Alert">Alert</option>
+              </select>
+            </div>
+            <div id="notesList" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- TAB 6: QC -->
+        <div id="wstab-qc" class="wstab-panel hidden space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">QC Checklist</h3>
+                <p class="text-xs text-slate-500">Verify compliance before submitting work order to client</p>
+              </div>
+              <span id="qcProgressText" class="text-xs font-extrabold text-brand-700 bg-brand-50 border border-brand-200 px-2.5 py-1 rounded-full">0% Complete</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div id="qcProgressBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div id="qcChecklistContainer" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+            <div class="pt-3 border-t border-slate-100">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Processor / QC Notes</label>
+              <textarea id="qcProcessorNotes" rows="3" placeholder="Add internal QC review summary..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-brand-500"></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: GLOBAL BULK STAMPER ==================== -->
+      <section id="view-global-stamper" class="hidden p-4 sm:p-6 space-y-4">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <div class="xl:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 text-xs h-fit">
+            <h2 class="text-sm font-bold text-slate-900">Standalone Bulk Photo Stamper</h2>
+            <p class="text-slate-500 text-[11px]">Stamp any batch of photos instantly without creating a work order.</p>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">WO# (optional)</label>
+              <input id="glWo" type="text" value="WO-2026-099" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Address / Label</label>
+              <input id="glAddr" type="text" value="742 Evergreen Ter" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Company Tag</label>
+              <input id="glTag" type="text" value="PRESERVOPS" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Date/Time Override (optional)</label>
+              <input id="glDateOverride" type="datetime-local" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Date Stamp Format</label>
+              <select id="glDateFmt" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                <option value="date-time">Date + Clock Time (12-hr)</option>
+                <option value="date-only">Date Only (MM/DD/YYYY)</option>
+                <option value="date-time-24">Date + Clock Time (24-hr)</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Position</label>
+                <select id="glPos" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                  <option value="br">Bottom Right</option>
+                  <option value="bl">Bottom Left</option>
+                  <option value="tr">Top Right</option>
+                  <option value="tl">Top Left</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Color</label>
+                <input id="glColor" type="color" value="#fde047" class="w-full h-8 p-0.5 rounded-lg border border-slate-300 bg-white" />
+              </div>
+            </div>
+            <button id="glExportZipBtn" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold shadow-sm transition">
+              <i data-lucide="download" class="w-4 h-4"></i> Export Stamped ZIP
+            </button>
+          </div>
+
+          <div class="xl:col-span-8 space-y-4">
+            <div id="glDropzone" class="bg-white rounded-2xl border-2 border-dashed border-slate-300 hover:border-brand-500 p-6 text-center cursor-pointer transition">
+              <input id="glInput" type="file" multiple accept="image/*" class="hidden" />
+              <i data-lucide="images" class="w-7 h-7 text-brand-600 mx-auto mb-1.5"></i>
+              <p class="text-sm font-bold text-slate-800">Drop batch photos here or click to browse</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-700">Live Canvas Preview</span>
+                <span id="glCount" class="text-[11px] font-semibold text-slate-500">0 loaded</span>
+              </div>
+              <div class="bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center min-h-[240px]">
+                <canvas id="glPreviewCanvas" class="max-w-full max-h-[420px]"></canvas>
+              </div>
+              <div id="glThumbs" class="mt-3 flex gap-2 overflow-x-auto pb-1"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: CREATE WORK ORDER ==================== -->
+  <div id="newWoModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
+        <h3 class="text-sm font-extrabold text-slate-900">Create Work Order</h3>
+        <button id="closeNewWoModal" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="newWoForm" class="p-5 space-y-3 text-xs overflow-y-auto custom-scroll">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Work Order #</label>
+          <input id="newWoNum" type="text" required placeholder="WO-2026-410" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Property Address</label>
+          <input id="newWoAddr" type="text" required placeholder="123 Oak Ridge Ln, Denver, CO" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Client Name</label>
+            <input id="newWoClient" type="text" list="clientNameSuggestions" required placeholder="Select or type client..." class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            <datalist id="clientNameSuggestions"></datalist>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">WO Type</label>
+            <select id="newWoType" required class="wo-type-select w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Due Date</label>
+          <input id="newWoDue" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div class="pt-3 mt-2 border-t border-slate-200 space-y-3">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Additional Details (Optional)</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Lockbox / Access Code</label>
+              <input id="newWoLockbox" type="text" placeholder="e.g. 4815 (rear spigot)" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Assigned Crew / Contractor</label>
+              <input id="newWoCrew" type="text" placeholder="e.g. Mile High Crew A" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Property Occupancy</label>
+              <select id="newWoOccupancy" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="Vacant">Vacant</option>
+                <option value="Occupied">Occupied</option>
+                <option value="Unknown">Unknown</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Client Ref / Loan #</label>
+              <input id="newWoLoanRef" type="text" placeholder="Optional reference #" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Gate / Utility Notes</label>
+            <input id="newWoAccessNotes" type="text" placeholder="e.g. Water off at street, gate unlocked" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Scope of Work / Client Instructions</label>
+            <textarea id="newWoScope" rows="3" placeholder="Enter detailed instructions, required photos, or special client rules..." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-brand-500"></textarea>
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="cancelNewWoBtn" class="px-4 py-2 rounded-xl border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PHOTO PREVIEW ==================== -->
+  <div id="photoPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <span id="previewModalTitle" class="text-xs font-bold text-slate-800 truncate">Photo Preview</span>
+        <button id="closePreviewModal" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-4 bg-slate-100 flex items-center justify-center">
+        <canvas id="previewModalCanvas" class="max-w-full max-h-[70vh] rounded-lg shadow"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DOCUMENT PREVIEW ==================== -->
+  <div id="docPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <span id="docPreviewTitle" class="text-xs font-bold text-slate-800 truncate">Document Preview</span>
+        <button id="closeDocPreviewModal" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="docPreviewBody" class="p-4 bg-slate-50 max-h-[75vh] overflow-auto flex items-center justify-center text-xs text-slate-600"></div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastMsg">Saved</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'preservops_state_v2';
+    const PASSCODE_STORAGE_KEY = 'preservops_team_token';
+    const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzjiu1Gk5gtNHN4EWc8ecHrvRz58ly-7_fXVtSpOLIH8pDL9roqbYXxT6XvD_mE0_09Sw/exec';
+    let cloudSyncTimer = null;
+
+    function getTeamToken() {
+      return localStorage.getItem(PASSCODE_STORAGE_KEY) || '';
+    }
+
+    function setSyncLabel(text, ok = true) {
+      const el = document.getElementById('syncStatusLabel');
+      if (!el) return;
+      el.className = ok ? 'inline-flex items-center gap-1 text-emerald-400 font-semibold' : 'inline-flex items-center gap-1 text-amber-400 font-semibold';
+      el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${ok ? 'bg-emerald-400' : 'bg-amber-400'}"></span> ${text}`;
+    }
+
+    async function loadFromCloud() {
+      if (!CLOUD_SYNC_URL) return null;
+      try {
+        const token = encodeURIComponent(getTeamToken());
+        const res = await fetch(`${CLOUD_SYNC_URL}?token=${token}`, { method: 'GET', cache: 'no-store' });
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data && data.error === 'Unauthorized') return { unauthorized: true };
+        if (data && Array.isArray(data.workOrders)) return data;
+      } catch (e) {
+        console.warn('Cloud load warning:', e);
+        setSyncLabel('Offline', false);
+      }
+      return null;
+    }
+
+    function scheduleCloudSave(snapshot) {
+      if (!CLOUD_SYNC_URL) return;
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(CLOUD_SYNC_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ token: getTeamToken(), state: snapshot })
+          });
+          if (!res.ok) {
+            setSyncLabel('Sync Error', false);
+            return;
+          }
+          const result = await res.json().catch(() => null);
+          if (result && result.ok === false) {
+            setSyncLabel(result.error === 'Unauthorized' ? 'Passcode Required' : 'Sync Error', false);
+            if (result.error === 'Unauthorized') showToast('Team passcode rejected by Google Sheet');
+            return;
+          }
+          setSyncLabel('Connected', true);
+        } catch (e) {
+          console.warn('Cloud save warning:', e);
+          setSyncLabel('Offline', false);
+        }
+      }, 600);
+    }
+
+    const WO_TYPES = [
+      'Initial Secure','Initial Secure & Winterization','Re-Secure','Lock Change / Rekey','Padlock / Hasp Install',
+      'Lockbox Install / Replace','Boarding','Window / Door Glazing','Winterization','De-Winterization',
+      'Re-Winterization','Lawn Maintenance','Initial Grass Cut','Grass Recut','Shrub / Tree Trimming',
+      'Snow Removal','Trash-Out / Debris Removal','Personal Property Removal','Hazmat / Biohazard Removal',
+      'Maid Service / Sales Clean','Carpet Removal / Cleaning','Roof Repair / Patch','Roof Tarp','Gutter Clean / Repair',
+      'Siding / Fascia Repair','Fence / Gate Repair','Eviction / Lockout','Cash for Keys','Occupancy Inspection',
+      'Interior Inspection','Exterior Inspection','Damage Assessment','Code Violation Remediation','Pool Secure / Cover',
+      'Pool Drain / Clean','Plumbing Repair','Electrical Repair','HVAC / Mechanical','Mold Remediation',
+      'Drywall / Paint','Flooring Repair','Pest Control','Sump Pump Install / Replace','Utility Activation / Shutoff',
+      'Bid / Estimate Only','QC / Re-Inspection'
+    ];
+
+    const DEFAULT_CLIENTS = [
+      'Safeguard Properties','MCS Field Services','Altisource','Cyprexx Services','Guardian Asset Management',
+      'National Field Representatives (NFR)','First Allegiance','Five Brothers','Field Asset Services (FAS)',
+      'SingleSource Property Solutions','MSI (Mortgage Services)','Aremco Field Services','Spectrum Field Services',
+      'Sand Castle Field Services'
+    ];
+
+    function populateClientSuggestions() {
+      const dl = document.getElementById('clientNameSuggestions');
+      if (!dl) return;
+      const seen = new Set();
+      const list = [];
+      (state.workOrders || []).forEach(w => {
+        const c = String(w.client || '').trim();
+        if (c && !seen.has(c.toLowerCase())) { seen.add(c.toLowerCase()); list.push(c); }
+      });
+      DEFAULT_CLIENTS.forEach(c => {
+        if (!seen.has(c.toLowerCase())) { seen.add(c.toLowerCase()); list.push(c); }
+      });
+      dl.innerHTML = list.map(c => `<option value="${c.replace(/"/g, '&quot;')}"></option>`).join('');
+    }
+
+    function populateWoTypeSelects() {
+      document.querySelectorAll('.wo-type-select').forEach(sel => {
+        sel.innerHTML = WO_TYPES.map(t => `<option value="${t}">${t}</option>`).join('');
+      });
+    }
+
+    function ensureSelectValue(sel, val) {
+      if (!sel || !val) return;
+      if (!Array.from(sel.options).some(o => o.value === val)) {
+        const opt = document.createElement('option');
+        opt.value = val; opt.textContent = val;
+        sel.appendChild(opt);
+      }
+      sel.value = val;
+    }
+
+    const DEFAULT_QC = [
+      { id: 'qc1', text: 'Front elevation & house number photo clear', done: false },
+      { id: 'qc2', text: 'Before / During / After photos properly categorized', done: false },
+      { id: 'qc3', text: 'Date stamp visible & accurate on all photos', done: false },
+      { id: 'qc4', text: 'Lockbox code verified & recorded in notes', done: false },
+      { id: 'qc5', text: 'All debris & health hazards documented', done: false },
+      { id: 'qc6', text: 'Bid line items match photo evidence', done: false }
+    ];
+
+    function seedWorkOrders() {
+      return [
+        {
+          id: 'wo-1', number: 'WO-2026-104', address: '4128 Maple Hollow Dr, Aurora, CO',
+          client: 'Safeguard Properties', type: 'Initial Secure', dueDate: '2026-12-31',
+          status: 'In Progress', bidStatus: 'Submitted',
+          bids: [{ id: 'b1', category: 'Locks', description: 'Rekey front & rear entry deadbolts', qty: 2, unit: 'EA', unitCost: 45, markup: 15, approvalStatus: 'Approved' }],
+          invoice: { number: 'INV-2026-104', date: '2026-12-30', status: 'Draft', taxPct: 0, discount: 0, items: [{ id: 'i1', description: 'Rekey front & rear entry deadbolts', qty: 2, rate: 51.75 }] },
+          documents: [], notes: [], qcChecklist: DEFAULT_QC.map(c => ({ ...c })), qcNotes: ''
+        }
+      ];
+    }
+
+    let state = { workOrders: [], selectedWoId: null };
+    const woPhotosMap = {};
+    let woActivePhotoCat = 'ALL';
+    const glPhotos = [];
+    let glSelectedIdx = 0;
+
+    function openIdb() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+        const req = indexedDB.open('PreservOpsDB', 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('appState')) db.createObjectStore('appState');
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveToIdb(data) {
+      try {
+        const db = await openIdb();
+        const tx = db.transaction('appState', 'readwrite');
+        tx.objectStore('appState').put(data, 'main');
+      } catch (e) {}
+    }
+
+    async function loadFromIdb() {
+      try {
+        const db = await openIdb();
+        return await new Promise((resolve) => {
+          const tx = db.transaction('appState', 'readonly');
+          const req = tx.objectStore('appState').get('main');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch { return null; }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          state = JSON.parse(raw);
+          if (!Array.isArray(state.workOrders) || !state.workOrders.length) state.workOrders = seedWorkOrders();
+        } else {
+          state.workOrders = seedWorkOrders();
+        }
+      } catch { state.workOrders = seedWorkOrders(); }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      saveToIdb(state);
+      scheduleCloudSave(state);
+      const badge = document.getElementById('saveIndicator');
+      if (badge) {
+        badge.classList.remove('hidden');
+        clearTimeout(window.__saveBadgeTimer);
+        window.__saveBadgeTimer = setTimeout(() => badge.classList.add('hidden'), 1500);
+      }
+    }
+
+    function getSelectedWo() { return state.workOrders.find(w => w.id === state.selectedWoId) || null; }
+    function fmtMoney(n) { return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+    function fmtStampDate(d, mode = 'date-time') {
+      if (!d || isNaN(d.getTime())) return '';
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      if (mode === 'date-only') return `${mm}/${dd}/${yyyy}`;
+      const mins = String(d.getMinutes()).padStart(2, '0');
+      if (mode === 'date-time-24') return `${mm}/${dd}/${yyyy} ${String(d.getHours()).padStart(2, '0')}:${mins}`;
+      let hrs = d.getHours();
+      const ampm = hrs >= 12 ? 'PM' : 'AM';
+      hrs = hrs % 12 || 12;
+      return `${mm}/${dd}/${yyyy} ${hrs}:${mins} ${ampm}`;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function statusBadgeClass(s) {
+      if (s === 'Completed') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      if (s === 'QC Review') return 'bg-violet-50 text-violet-700 border-violet-200';
+      if (s === 'Submitted') return 'bg-blue-50 text-blue-700 border-blue-200';
+      if (s === 'In Progress') return 'bg-amber-50 text-amber-700 border-amber-200';
+      return 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+
+    function calcWoBidTotal(wo) {
+      return (wo.bids || []).reduce((sum, l) => sum + Number(l.qty || 0) * Number(l.unitCost || 0) * (1 + Number(l.markup || 0) / 100), 0);
+    }
+
+    function showView(viewId) {
+      ['dashboard', 'workspace', 'global-stamper'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== viewId);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === viewId;
+        btn.classList.toggle('bg-brand-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-slate-300', !active);
+      });
+      if (viewId === 'dashboard') { document.getElementById('pageTitle').textContent = 'Dashboard Overview'; renderDashboard(); }
+      else if (viewId === 'global-stamper') { document.getElementById('pageTitle').textContent = 'Bulk Photo Stamper'; renderGlobalStamper(); }
+      renderSidebarWoList();
+      lucide.createIcons();
+    }
+
+    function renderSidebarWoList() {
+      const container = document.getElementById('sidebarWoList');
+      container.innerHTML = '';
+      state.workOrders.forEach(wo => {
+        const active = !document.getElementById('view-workspace').classList.contains('hidden') && state.selectedWoId === wo.id;
+        const btn = document.createElement('button');
+        btn.className = `w-full text-left px-3 py-2 rounded-xl text-xs transition ${active ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}`;
+        btn.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="font-mono font-bold truncate">${wo.number}</span><span class="w-2 h-2 rounded-full bg-brand-400"></span></div><div class="text-[10px] truncate opacity-75 mt-0.5">${wo.address}</div>`;
+        btn.addEventListener('click', () => openWorkOrder(wo.id));
+        container.appendChild(btn);
+      });
+    }
+
+    function renderDashboard() {
+      const total = state.workOrders.length;
+      const active = state.workOrders.filter(w => ['New', 'In Progress', 'Submitted'].includes(w.status)).length;
+      const done = state.workOrders.filter(w => ['Completed', 'QC Review'].includes(w.status)).length;
+      const vol = state.workOrders.reduce((s, w) => s + calcWoBidTotal(w), 0);
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiActive').textContent = active;
+      document.getElementById('kpiDone').textContent = done;
+      document.getElementById('kpiBidVol').textContent = fmtMoney(vol);
+
+      const q = (document.getElementById('dashSearch').value || '').toLowerCase();
+      const sf = document.getElementById('dashStatusFilter').value;
+      const tbody = document.getElementById('dashWoTableBody');
+      tbody.innerHTML = '';
+
+      const filtered = state.workOrders.filter(wo => {
+        if (sf !== 'ALL' && wo.status !== sf) return false;
+        if (!q) return true;
+        return [wo.number, wo.address, wo.client, wo.type].some(v => String(v || '').toLowerCase().includes(q));
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">No matching work orders found.</td></tr>`;
+        return;
+      }
+
+      filtered.forEach(wo => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition';
+        tr.innerHTML = `
+          <td class="px-4 py-3 font-mono font-bold text-brand-700">${wo.number}</td>
+          <td class="px-4 py-3 font-semibold text-slate-900">${wo.address}</td>
+          <td class="px-4 py-3 text-slate-600">${wo.client}</td>
+          <td class="px-4 py-3 text-slate-600">${wo.type}</td>
+          <td class="px-4 py-3 text-slate-500 font-mono">${wo.dueDate || '—'}</td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${statusBadgeClass(wo.status)}">${wo.status}</span></td>
+          <td class="px-4 py-3 text-right font-mono font-bold text-slate-900">${fmtMoney(calcWoBidTotal(wo))}</td>
+          <td class="px-4 py-3 text-right"><button class="open-wo-btn px-3 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 font-semibold transition">Open</button></td>
+        `;
+        tr.querySelector('.open-wo-btn').addEventListener('click', () => openWorkOrder(wo.id));
+        tbody.appendChild(tr);
+      });
+    }
+
+    function openWorkOrder(id) {
+      state.selectedWoId = id;
+      const wo = getSelectedWo();
+      if (!wo) return;
+      document.getElementById('pageTitle').textContent = `${wo.number} • Workspace`;
+      document.getElementById('wsWoNumber').textContent = wo.number;
+      document.getElementById('wsAddress').textContent = wo.address;
+      document.getElementById('wsClientEdit').value = wo.client || '';
+      ensureSelectValue(document.getElementById('wsTypeEdit'), wo.type || 'Initial Secure');
+      document.getElementById('wsDueDate').textContent = `Due: ${wo.dueDate || '—'}`;
+      document.getElementById('wsStatusSelect').value = wo.status || 'New';
+      showView('workspace');
+      renderDetails(); renderWoPhotos(); renderBids(); renderInvoice(); renderVendorInvoice(); renderDocuments(); renderNotes(); renderQc();
+      lucide.createIcons();
+    }
+
+    function renderDetails() {
+      const wo = getSelectedWo();
+      if (!wo) return;
+      document.getElementById('detWoNumber').value = wo.number || '';
+      document.getElementById('detAddress').value = wo.address || '';
+      document.getElementById('detClient').value = wo.client || '';
+      ensureSelectValue(document.getElementById('detType'), wo.type || 'Initial Secure');
+      document.getElementById('detDueDate').value = wo.dueDate || '';
+      document.getElementById('detLockbox').value = wo.lockboxCode || '';
+      document.getElementById('detCrew').value = wo.assignedCrew || '';
+      document.getElementById('detOccupancy').value = wo.occupancy || 'Vacant';
+      document.getElementById('detLoanRef').value = wo.loanRef || '';
+      document.getElementById('detAccessNotes').value = wo.accessNotes || '';
+      document.getElementById('detScope').value = wo.scope || '';
+    }
+
+    function drawStampedCanvas(canvas, img, lines, opts) {
+      const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+      const cleanLines = lines.filter(Boolean);
+      if (!cleanLines.length) return;
+      const fontSize = Math.max(14, Math.round(Math.min(w, h) * ((opts.fontSizePct || 2.8) / 100)));
+      ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      const lineHeight = Math.round(fontSize * 1.32), padX = Math.round(fontSize * 0.7), padY = Math.round(fontSize * 0.5), margin = Math.round(fontSize * 0.6);
+      const maxW = Math.max(...cleanLines.map(l => ctx.measureText(l).width));
+      const boxW = maxW + padX * 2, boxH = cleanLines.length * lineHeight + padY * 2;
+      let x = w - boxW - margin, y = h - boxH - margin;
+      if (opts.pos === 'bl') { x = margin; y = h - boxH - margin; }
+      else if (opts.pos === 'tr') { x = w - boxW - margin; y = margin; }
+      else if (opts.pos === 'tl') { x = margin; y = margin; }
+      const alpha = Math.max(0, Math.min(1, (opts.opacity ?? 70) / 100));
+      if (alpha > 0) {
+        ctx.fillStyle = `rgba(15, 23, 42, ${alpha})`;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(x, y, boxW, boxH, Math.round(fontSize * 0.3)) : ctx.rect(x, y, boxW, boxH);
+        ctx.fill();
+      }
+      ctx.fillStyle = opts.color || '#fde047';
+      ctx.textBaseline = 'top';
+      cleanLines.forEach((line, i) => ctx.fillText(line, x + padX, y + padY + i * lineHeight));
+    }
+
+    function getWoStampOpts() {
+      return {
+        pos: document.getElementById('woStampPos').value,
+        color: document.getElementById('woStampColor').value,
+        fontSizePct: parseFloat(document.getElementById('woStampSize').value || '2.8'),
+        opacity: parseFloat(document.getElementById('woStampOpacity').value || '70')
+      };
+    }
+
+    function buildWoStampLines(wo, photo) {
+      const lines = [];
+      const tag = document.getElementById('woStampTag').value.trim();
+      const top = [tag, document.getElementById('woShowWo').checked ? wo.number : '', document.getElementById('woShowCat').checked ? photo.category.toUpperCase() : ''].filter(Boolean);
+      if (top.length) lines.push(top.join(' • '));
+      if (document.getElementById('woShowAddr').checked) lines.push(wo.address);
+      if (document.getElementById('woShowDate').checked) {
+        const override = document.getElementById('woGlobalDateOverride').value;
+        lines.push(fmtStampDate(override ? new Date(override) : photo.date, document.getElementById('woStampDateFmt').value));
+      }
+      if (photo.caption) lines.push(photo.caption);
+      return lines;
+    }
+
+    function renderWoPhotos() {
+      const wo = getSelectedWo(); if (!wo) return;
+      const all = woPhotosMap[wo.id] || [];
+      const filtered = woActivePhotoCat === 'ALL' ? all : all.filter(p => p.category === woActivePhotoCat);
+      document.getElementById('woPhotoCount').textContent = `${filtered.length} photo${filtered.length === 1 ? '' : 's'}`;
+      const grid = document.getElementById('woPhotoGrid'); grid.innerHTML = '';
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">No photos in this category yet.</div>`;
+        return;
+      }
+      const opts = getWoStampOpts();
+      filtered.forEach(photo => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col';
+        card.innerHTML = `<div class="relative bg-slate-100 cursor-pointer preview-trigger"><canvas class="w-full h-44 object-cover block"></canvas><span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-slate-900/75 text-white text-[10px] font-bold uppercase">${photo.category}</span></div><div class="p-3 space-y-2 text-xs"><div class="flex items-center justify-between gap-2"><select class="cat-sel px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold">${['Before','During','After','Bid'].map(c => `<option ${photo.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select><button class="del-photo-btn text-rose-500 hover:text-rose-700 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div><input type="text" placeholder="Optional caption..." value="${photo.caption || ''}" class="cap-inp w-full px-2 py-1 rounded-lg border border-slate-200 text-[11px]" /></div>`;
+        const cvs = card.querySelector('canvas');
+        drawStampedCanvas(cvs, photo.img, buildWoStampLines(wo, photo), opts);
+        card.querySelector('.preview-trigger').addEventListener('click', () => {
+          document.getElementById('previewModalTitle').textContent = `${wo.number} • ${photo.name}`;
+          drawStampedCanvas(document.getElementById('previewModalCanvas'), photo.img, buildWoStampLines(wo, photo), opts);
+          document.getElementById('photoPreviewModal').classList.remove('hidden');
+        });
+        card.querySelector('.cat-sel').addEventListener('change', (e) => { photo.category = e.target.value; renderWoPhotos(); });
+        card.querySelector('.cap-inp').addEventListener('input', (e) => { photo.caption = e.target.value; drawStampedCanvas(cvs, photo.img, buildWoStampLines(wo, photo), opts); });
+        card.querySelector('.del-photo-btn').addEventListener('click', () => { woPhotosMap[wo.id] = all.filter(p => p.id !== photo.id); renderWoPhotos(); });
+        grid.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    function handleWoFiles(files) {
+      const wo = getSelectedWo(); if (!wo) return;
+      if (!woPhotosMap[wo.id]) woPhotosMap[wo.id] = [];
+      const defaultCat = woActivePhotoCat === 'ALL' ? 'Before' : woActivePhotoCat;
+      Array.from(files).forEach(file => {
+        if (!file.type.startsWith('image/')) return;
+        const r = new FileReader();
+        r.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            woPhotosMap[wo.id].push({ id: 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name: file.name, img, date: new Date(file.lastModified || Date.now()), category: defaultCat, caption: '' });
+            renderWoPhotos();
+          };
+          img.src = ev.target.result;
+        };
+        r.readAsDataURL(file);
+      });
+    }
+
+    function updateBidTotalsUi(wo, tr, line) {
+      if (tr && line) tr.querySelector('.line-total').textContent = fmtMoney(Number(line.qty || 0) * Number(line.unitCost || 0) * (1 + Number(line.markup || 0) / 100));
+      const base = (wo.bids || []).reduce((s, l) => s + Number(l.qty || 0) * Number(l.unitCost || 0), 0);
+      const grand = calcWoBidTotal(wo);
+      document.getElementById('bidBaseTotal').textContent = fmtMoney(base);
+      document.getElementById('bidMarkupTotal').textContent = fmtMoney(grand - base);
+      document.getElementById('bidGrandTotal').textContent = fmtMoney(grand);
+    }
+
+    function renderBids() {
+      const wo = getSelectedWo(); if (!wo) return;
+      document.getElementById('woBidStatusSelect').value = wo.bidStatus || 'Pending';
+      const tbody = document.getElementById('bidTableBody'); tbody.innerHTML = '';
+      (wo.bids || []).forEach(line => {
+        const total = Number(line.qty || 0) * Number(line.unitCost || 0) * (1 + Number(line.markup || 0) / 100);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td class="px-4 py-2"><select data-field="category" class="w-full px-2 py-1 rounded border border-slate-200 bg-white">${['Debris','Boarding','Plumbing','HVAC','Roof','Drywall','Locks','Lawn','Cleaning','Other'].map(c => `<option ${line.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></td><td class="px-4 py-2"><input data-field="description" type="text" value="${line.description}" class="w-full px-2 py-1 rounded border border-slate-200" /></td><td class="px-4 py-2"><input data-field="qty" type="number" step="0.5" min="0" value="${line.qty}" class="w-full px-2 py-1 rounded border border-slate-200 font-mono" /></td><td class="px-4 py-2"><select data-field="unit" class="w-full px-2 py-1 rounded border border-slate-200 bg-white">${['EA','SF','LF','HR','CYD','LS'].map(u => `<option ${line.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></td><td class="px-4 py-2"><input data-field="unitCost" type="number" step="0.5" min="0" value="${line.unitCost}" class="w-full px-2 py-1 rounded border border-slate-200 font-mono" /></td><td class="px-4 py-2"><input data-field="markup" type="number" step="1" min="0" value="${line.markup}" class="w-full px-2 py-1 rounded border border-slate-200 font-mono" /></td><td class="px-4 py-2"><select data-field="approvalStatus" class="w-full px-2 py-1 rounded border text-[11px] font-semibold bg-slate-50">${['Pending','Submitted','Approved','Denied'].map(s => `<option value="${s}" ${(line.approvalStatus || 'Pending') === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td><td class="px-4 py-2 text-right font-mono font-bold text-slate-900 line-total">${fmtMoney(total)}</td><td class="no-print px-4 py-2 text-right"><button class="del-bid-btn text-rose-500 hover:text-rose-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>`;
+        tr.querySelectorAll('input, select').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const f = inp.dataset.field;
+            line[f] = ['qty', 'unitCost', 'markup'].includes(f) ? parseFloat(inp.value || 0) : inp.value;
+            saveState(); updateBidTotalsUi(wo, tr, line);
+          });
+        });
+        tr.querySelector('.del-bid-btn').addEventListener('click', () => { wo.bids = wo.bids.filter(b => b.id !== line.id); saveState(); renderBids(); });
+        tbody.appendChild(tr);
+      });
+      updateBidTotalsUi(wo); lucide.createIcons();
+    }
+
+    function ensureInvoice(wo) {
+      if (!wo.invoice) wo.invoice = { number: 'INV-' + wo.number.replace(/^WO-?/i, ''), date: new Date().toISOString().slice(0, 10), status: 'Draft', taxPct: 0, discount: 0, items: [] };
+      return wo.invoice;
+    }
+
+    function updateInvoiceTotals(wo) {
+      const inv = ensureInvoice(wo);
+      const sub = inv.items.reduce((s, i) => s + Number(i.qty || 0) * Number(i.rate || 0), 0);
+      const tax = sub * (Number(inv.taxPct || 0) / 100);
+      const disc = Number(inv.discount || 0);
+      const grand = Math.max(0, sub + tax - disc);
+      document.getElementById('invSubtotal').textContent = fmtMoney(sub);
+      document.getElementById('invTaxAmt').textContent = fmtMoney(tax);
+      document.getElementById('invDiscAmt').textContent = '-' + fmtMoney(disc);
+      document.getElementById('invGrandTotal').textContent = fmtMoney(grand);
+      return { sub, tax, disc, grand };
+    }
+
+    function renderInvoice() {
+      const wo = getSelectedWo(); if (!wo) return;
+      const inv = ensureInvoice(wo);
+      document.getElementById('invNumber').value = inv.number; document.getElementById('invDate').value = inv.date;
+      document.getElementById('invStatus').value = inv.status; document.getElementById('invTaxPct').value = inv.taxPct; document.getElementById('invDiscount').value = inv.discount;
+      const tbody = document.getElementById('invTableBody'); tbody.innerHTML = '';
+      inv.items.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td class="px-4 py-2"><input data-field="description" type="text" value="${item.description}" class="w-full px-2 py-1 rounded border border-slate-200" /></td><td class="px-4 py-2"><input data-field="qty" type="number" min="0" step="0.5" value="${item.qty}" class="w-full px-2 py-1 rounded border border-slate-200 font-mono" /></td><td class="px-4 py-2"><input data-field="rate" type="number" min="0" step="0.5" value="${item.rate}" class="w-full px-2 py-1 rounded border border-slate-200 font-mono" /></td><td class="px-4 py-2 text-right font-mono font-bold text-slate-900 inv-line-total">${fmtMoney(Number(item.qty) * Number(item.rate))}</td><td class="no-print px-4 py-2 text-right"><button class="del-inv-btn text-rose-500 hover:text-rose-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>`;
+        tr.querySelectorAll('input').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const f = inp.dataset.field;
+            item[f] = f === 'description' ? inp.value : parseFloat(inp.value || 0);
+            tr.querySelector('.inv-line-total').textContent = fmtMoney(Number(item.qty) * Number(item.rate));
+            saveState(); updateInvoiceTotals(wo);
+          });
+        });
+        tr.querySelector('.del-inv-btn').addEventListener('click', () => { inv.items = inv.items.filter(x => x.id !== item.id); saveState(); renderInvoice(); });
+        tbody.appendChild(tr);
+      });
+      updateInvoiceTotals(wo); lucide.createIcons();
+    }
+
+    function ensureVendorInvoice(wo) {
+      if (!wo.vendorInvoice) {
+        wo.vendorInvoice = {
+          vendorName: wo.assignedCrew || '',
+          number: 'VINV-' + wo.number.replace(/^WO-?/i, ''),
+          date: new Date().toISOString().slice(0, 10),
+          status: 'Pending',
+          items: []
+        };
+      }
+      return wo.vendorInvoice;
+    }
+
+    function updateVendorInvoiceTotals(wo) {
+      const vInv = ensureVendorInvoice(wo);
+      const total = vInv.items.reduce((s, i) => s + Number(i.qty || 0) * Number(i.rate || 0), 0);
+      document.getElementById('vInvGrandTotal').textContent = fmtMoney(total);
+      return total;
+    }
+
+    function renderVendorInvoice() {
+      const wo = getSelectedWo(); if (!wo) return;
+      const vInv = ensureVendorInvoice(wo);
+      document.getElementById('vInvVendorName').value = vInv.vendorName || '';
+      document.getElementById('vInvNumber').value = vInv.number || '';
+      document.getElementById('vInvDate').value = vInv.date || '';
+      document.getElementById('vInvStatus').value = vInv.status || 'Pending';
+      const tbody = document.getElementById('vInvTableBody'); tbody.innerHTML = '';
+      vInv.items.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td class="px-4 py-2"><input data-field="description" type="text" value="${item.description}" class="w-full px-2 py-1 rounded border border-slate-200" /></td><td class="px-4 py-2"><input data-field="qty" type="number" min="0" step="0.5" value="${item.qty}" class="w-full px-2 py-1 rounded border border-slate-200 font-mono" /></td><td class="px-4 py-2"><input data-field="rate" type="number" min="0" step="0.5" value="${item.rate}" class="w-full px-2 py-1 rounded border border-slate-200 font-mono" /></td><td class="px-4 py-2 text-right font-mono font-bold text-slate-900 vinv-line-total">${fmtMoney(Number(item.qty) * Number(item.rate))}</td><td class="no-print px-4 py-2 text-right"><button class="del-vinv-btn text-rose-500 hover:text-rose-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>`;
+        tr.querySelectorAll('input').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const f = inp.dataset.field;
+            item[f] = f === 'description' ? inp.value : parseFloat(inp.value || 0);
+            tr.querySelector('.vinv-line-total').textContent = fmtMoney(Number(item.qty) * Number(item.rate));
+            saveState(); updateVendorInvoiceTotals(wo);
+          });
+        });
+        tr.querySelector('.del-vinv-btn').addEventListener('click', () => { vInv.items = vInv.items.filter(x => x.id !== item.id); saveState(); renderVendorInvoice(); });
+        tbody.appendChild(tr);
+      });
+      updateVendorInvoiceTotals(wo); lucide.createIcons();
+    }
+
+    function downloadInvoicePdf() {
+      const wo = getSelectedWo(); if (!wo || !window.jspdf?.jsPDF) return;
+      const inv = ensureInvoice(wo);
+      const { grand } = updateInvoiceTotals(wo);
+      const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' });
+      doc.setFillColor(30, 58, 138); doc.rect(0, 0, 612, 86, 'F');
+      doc.setTextColor(255, 255, 255); doc.setFontSize(22); doc.setFont(undefined, 'bold'); doc.text('INVOICE', 40, 48);
+      doc.setFontSize(10); doc.setFont(undefined, 'normal'); doc.text(`Invoice #: ${inv.number}`, 410, 48);
+      doc.setTextColor(30, 41, 59); doc.text(`${wo.number} • ${wo.address}`, 40, 125);
+      let y = 175;
+      inv.items.forEach(item => { doc.text(`${item.description} (${item.qty} x ${fmtMoney(item.rate)})`, 40, y); y += 18; });
+      doc.setFont(undefined, 'bold'); doc.text(`Total Due: ${fmtMoney(grand)}`, 40, y + 18);
+      doc.save(`${inv.number || 'invoice'}.pdf`);
+      showToast('Invoice PDF downloaded');
+    }
+
+    function renderDocuments() {
+      const wo = getSelectedWo(); if (!wo) return;
+      if (!wo.documents) wo.documents = [];
+      const list = document.getElementById('docList'); list.innerHTML = '';
+      if (!wo.documents.length) { list.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No documents uploaded yet.</div>`; return; }
+      wo.documents.forEach(d => {
+        const row = document.createElement('div');
+        row.className = 'p-3 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50 text-xs';
+        row.innerHTML = `<div><div class="font-bold text-slate-800">${d.name}</div><div class="text-[11px] text-slate-500">${d.category} • ${(d.size / 1024).toFixed(1)} KB</div></div><div class="flex items-center gap-1.5"><button class="prev-doc px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 font-semibold">Preview</button><a href="${d.dataUrl}" download="${d.name}" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">Download</a><button class="del-doc p-1.5 text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`;
+        row.querySelector('.prev-doc').addEventListener('click', () => {
+          document.getElementById('docPreviewTitle').textContent = d.name;
+          const body = document.getElementById('docPreviewBody');
+          body.innerHTML = d.type.startsWith('image/') ? `<img src="${d.dataUrl}" class="max-w-full max-h-[65vh] rounded-lg" />` : d.type === 'application/pdf' ? `<iframe src="${d.dataUrl}" class="w-full h-[65vh] rounded-lg border"></iframe>` : `<p>Preview not available.</p>`;
+          document.getElementById('docPreviewModal').classList.remove('hidden');
+        });
+        row.querySelector('.del-doc').addEventListener('click', () => { wo.documents = wo.documents.filter(x => x.id !== d.id); saveState(); renderDocuments(); });
+        list.appendChild(row);
+      });
+      lucide.createIcons();
+    }
+
+    function handleDocFiles(files) {
+      const wo = getSelectedWo(); if (!wo) return;
+      if (!wo.documents) wo.documents = [];
+      const cat = document.getElementById('docCategory').value, desc = document.getElementById('docDescription').value.trim();
+      Array.from(files).forEach(file => {
+        const r = new FileReader();
+        r.onload = (ev) => {
+          wo.documents.push({ id: 'd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name: file.name, size: file.size, type: file.type || 'application/octet-stream', category: cat, description: desc, dataUrl: ev.target.result });
+          if (file.size <= 1024 * 1024) saveState();
+          renderDocuments(); showToast(`Uploaded ${file.name}`);
+        };
+        r.readAsDataURL(file);
+      });
+    }
+
+    function renderNotes() {
+      const wo = getSelectedWo(); if (!wo) return;
+      if (!wo.notes) wo.notes = [];
+      const q = (document.getElementById('noteSearch').value || '').toLowerCase(), cf = document.getElementById('noteFilterCat').value;
+      const list = document.getElementById('notesList'); list.innerHTML = '';
+      const filtered = wo.notes.filter(n => (cf === 'ALL' || n.category === cf) && (!q || n.text.toLowerCase().includes(q) || n.author.toLowerCase().includes(q))).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.createdAt) - new Date(a.createdAt));
+      if (!filtered.length) { list.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">No job notes found.</div>`; return; }
+      filtered.forEach(n => {
+        const card = document.createElement('div');
+        card.className = `p-3.5 rounded-xl border text-xs ${n.pinned ? 'bg-amber-50/70 border-amber-200' : 'bg-white border-slate-200'}`;
+        card.innerHTML = `<div class="flex items-center justify-between gap-2 mb-1"><div class="flex items-center gap-2"><span class="font-bold text-slate-900">${n.author}</span><span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">${n.category}</span></div><div class="flex items-center gap-2"><button class="pin-note text-slate-400 hover:text-amber-600"><i data-lucide="pin" class="w-3.5 h-3.5"></i></button><button class="del-note text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div></div><p class="text-slate-700 whitespace-pre-wrap">${n.text}</p>`;
+        card.querySelector('.pin-note').addEventListener('click', () => { n.pinned = !n.pinned; saveState(); renderNotes(); });
+        card.querySelector('.del-note').addEventListener('click', () => { wo.notes = wo.notes.filter(x => x.id !== n.id); saveState(); renderNotes(); });
+        list.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    function renderQc() {
+      const wo = getSelectedWo(); if (!wo) return;
+      if (!wo.qcChecklist) wo.qcChecklist = DEFAULT_QC.map(c => ({ ...c }));
+      const container = document.getElementById('qcChecklistContainer'); container.innerHTML = '';
+      const done = wo.qcChecklist.filter(c => c.done).length;
+      const pct = wo.qcChecklist.length ? Math.round((done / wo.qcChecklist.length) * 100) : 0;
+      document.getElementById('qcProgressText').textContent = `${pct}% Complete`;
+      document.getElementById('qcProgressBar').style.width = pct + '%';
+      document.getElementById('qcProcessorNotes').value = wo.qcNotes || '';
+      wo.qcChecklist.forEach(item => {
+        const lbl = document.createElement('label');
+        lbl.className = `flex items-center gap-2.5 p-3 rounded-xl border text-xs cursor-pointer ${item.done ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-slate-50 border-slate-200 text-slate-700'}`;
+        lbl.innerHTML = `<input type="checkbox" ${item.done ? 'checked' : ''} class="rounded text-emerald-600" /><span class="font-medium">${item.text}</span>`;
+        lbl.querySelector('input').addEventListener('change', (e) => { item.done = e.target.checked; saveState(); renderQc(); });
+        container.appendChild(lbl);
+      });
+    }
+
+    function renderGlobalStamper() {
+      document.getElementById('glCount').textContent = `${glPhotos.length} loaded`;
+      const cvs = document.getElementById('glPreviewCanvas'), thumbs = document.getElementById('glThumbs'); thumbs.innerHTML = '';
+      if (!glPhotos.length) return;
+      if (glSelectedIdx >= glPhotos.length) glSelectedIdx = 0;
+      const p = glPhotos[glSelectedIdx], override = document.getElementById('glDateOverride').value;
+      drawStampedCanvas(cvs, p.img, [[document.getElementById('glTag').value.trim(), document.getElementById('glWo').value.trim()].filter(Boolean).join(' • '), document.getElementById('glAddr').value.trim(), fmtStampDate(override ? new Date(override) : p.date, document.getElementById('glDateFmt').value)], { pos: document.getElementById('glPos').value, color: document.getElementById('glColor').value, fontSizePct: 2.8, opacity: 70 });
+      glPhotos.forEach((ph, idx) => {
+        const b = document.createElement('button');
+        b.className = `px-2.5 py-1 rounded-lg border text-[11px] font-semibold whitespace-nowrap ${idx === glSelectedIdx ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-600 border-slate-200'}`;
+        b.textContent = ph.name; b.addEventListener('click', () => { glSelectedIdx = idx; renderGlobalStamper(); });
+        thumbs.appendChild(b);
+      });
+    }
+
+    function handleGlobalFiles(files) {
+      Array.from(files).forEach(file => {
+        if (!file.type.startsWith('image/')) return;
+        const r = new FileReader();
+        r.onload = (ev) => { const img = new Image(); img.onload = () => { glPhotos.push({ name: file.name, img, date: new Date(file.lastModified || Date.now()) }); renderGlobalStamper(); }; img.src = ev.target.result; };
+        r.readAsDataURL(file);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      populateWoTypeSelects(); loadState(); populateClientSuggestions(); renderSidebarWoList(); renderDashboard(); lucide.createIcons();
+
+      loadFromIdb().then(idbState => {
+        if (idbState && Array.isArray(idbState.workOrders) && idbState.workOrders.length) {
+          state = idbState; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+          populateClientSuggestions(); renderSidebarWoList(); renderDashboard();
+        }
+      });
+
+      loadFromCloud().then(cloudState => {
+        if (cloudState && cloudState.unauthorized) {
+          setSyncLabel('Passcode Required', false);
+          const entered = window.prompt('Enter your team passcode to sync with Google Sheets:');
+          if (entered !== null) { localStorage.setItem(PASSCODE_STORAGE_KEY, entered.trim()); location.reload(); }
+          return;
+        }
+        if (cloudState && Array.isArray(cloudState.workOrders) && cloudState.workOrders.length) {
+          state = cloudState; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+          saveToIdb(state); populateClientSuggestions(); renderSidebarWoList(); renderDashboard();
+          if (state.selectedWoId && !document.getElementById('view-workspace').classList.contains('hidden')) openWorkOrder(state.selectedWoId);
+          showToast('Synced from Google Sheet');
+        }
+      });
+
+      document.getElementById('setPasscodeBtn').addEventListener('click', () => {
+        const next = window.prompt('Enter team passcode (must match TEAM_PASSCODE in Code.gs):', getTeamToken());
+        if (next === null) return;
+        localStorage.setItem(PASSCODE_STORAGE_KEY, next.trim());
+        showToast('Passcode updated');
+        loadFromCloud().then(res => { if (res && Array.isArray(res.workOrders)) location.reload(); });
+      });
+
+      document.getElementById('exportBackupBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `preservops_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        showToast('Backup exported');
+      });
+
+      document.getElementById('copyShareInfoBtn').addEventListener('click', () => {
+        const info = [
+          `Site URL: ${window.location.href}`,
+          `Sheet Sync Endpoint: ${CLOUD_SYNC_URL}`,
+          `Saved Passcode: ${getTeamToken() || '(not set yet)'}`
+        ].join('\n');
+        const ta = document.createElement('textarea');
+        ta.value = info;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Share details copied');
+        } catch (err) {
+          showToast('Copy failed');
+        }
+        document.body.removeChild(ta);
+      });
+
+      const impInp = document.getElementById('importBackupInput');
+      document.getElementById('importBackupBtn').addEventListener('click', () => impInp.click());
+      impInp.addEventListener('change', (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = (ev) => {
+          try { const p = JSON.parse(ev.target.result); if (!Array.isArray(p.workOrders)) throw 0; state = p; saveState(); populateClientSuggestions(); showView('dashboard'); showToast('Backup imported'); }
+          catch { showToast('Invalid backup'); }
+          impInp.value = '';
+        };
+        r.readAsText(f);
+      });
+
+      document.getElementById('mobileMenuBtn').addEventListener('click', () => document.getElementById('sidebarNav').classList.toggle('hidden'));
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => showView(btn.dataset.nav)));
+      document.getElementById('backToDashBtn').addEventListener('click', () => showView('dashboard'));
+      document.getElementById('dashSearch').addEventListener('input', renderDashboard);
+      document.getElementById('dashStatusFilter').addEventListener('change', renderDashboard);
+
+      document.querySelectorAll('.wstab-btn').forEach(btn => btn.addEventListener('click', () => {
+        const t = btn.dataset.wstab;
+        document.querySelectorAll('.wstab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'wstab-' + t));
+        document.querySelectorAll('.wstab-btn').forEach(b => {
+          const active = b.dataset.wstab === t;
+          b.className = `wstab-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition ${active ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`;
+        });
+      }));
+
+      document.getElementById('wsClientEdit').addEventListener('input', (e) => { const wo = getSelectedWo(); if (!wo) return; wo.client = e.target.value; document.getElementById('detClient').value = wo.client; saveState(); });
+      document.getElementById('wsTypeEdit').addEventListener('change', (e) => { const wo = getSelectedWo(); if (!wo) return; wo.type = e.target.value; ensureSelectValue(document.getElementById('detType'), wo.type); saveState(); });
+
+      [
+        ['detWoNumber', 'number', () => { const wo = getSelectedWo(); if (wo) { document.getElementById('wsWoNumber').textContent = wo.number; renderSidebarWoList(); } }],
+        ['detAddress', 'address', () => { const wo = getSelectedWo(); if (wo) { document.getElementById('wsAddress').textContent = wo.address; renderSidebarWoList(); } }],
+        ['detClient', 'client', () => { const wo = getSelectedWo(); if (wo) document.getElementById('wsClientEdit').value = wo.client; }],
+        ['detType', 'type', () => { const wo = getSelectedWo(); if (wo) ensureSelectValue(document.getElementById('wsTypeEdit'), wo.type); }],
+        ['detDueDate', 'dueDate', () => { const wo = getSelectedWo(); if (wo) document.getElementById('wsDueDate').textContent = `Due: ${wo.dueDate || '—'}`; }],
+        ['detLockbox', 'lockboxCode'], ['detCrew', 'assignedCrew'], ['detOccupancy', 'occupancy'],
+        ['detLoanRef', 'loanRef'], ['detAccessNotes', 'accessNotes'], ['detScope', 'scope']
+      ].forEach(([id, key, fn]) => {
+        const el = document.getElementById(id); if (!el) return;
+        el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { const wo = getSelectedWo(); if (!wo) return; wo[key] = el.value; saveState(); if (fn) fn(); });
+      });
+
+      document.getElementById('wsStatusSelect').addEventListener('change', (e) => { const wo = getSelectedWo(); if (!wo) return; wo.status = e.target.value; saveState(); renderSidebarWoList(); showToast(`Status: ${wo.status}`); });
+      document.getElementById('deleteWoBtn').addEventListener('click', () => { const wo = getSelectedWo(); if (!wo) return; state.workOrders = state.workOrders.filter(w => w.id !== wo.id); state.selectedWoId = null; saveState(); showView('dashboard'); showToast('Deleted'); });
+
+      const openNewModal = () => {
+        populateClientSuggestions();
+        document.getElementById('newWoNum').value = 'WO-2026-' + Math.floor(200 + Math.random() * 799);
+        document.getElementById('newWoDue').value = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+        document.getElementById('newWoType').value = 'Initial Secure';
+        document.getElementById('newWoModal').classList.remove('hidden');
+      };
+      document.getElementById('headerNewWoBtn').addEventListener('click', openNewModal);
+      document.getElementById('sidebarNewWoBtn').addEventListener('click', openNewModal);
+      document.getElementById('closeNewWoModal').addEventListener('click', () => document.getElementById('newWoModal').classList.add('hidden'));
+      document.getElementById('cancelNewWoBtn').addEventListener('click', () => document.getElementById('newWoModal').classList.add('hidden'));
+      document.getElementById('newWoForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const num = document.getElementById('newWoNum').value.trim();
+        const newWo = {
+          id: 'wo-' + Date.now(), number: num,
+          address: document.getElementById('newWoAddr').value.trim(),
+          client: document.getElementById('newWoClient').value.trim(),
+          type: document.getElementById('newWoType').value.trim(),
+          dueDate: document.getElementById('newWoDue').value,
+          lockboxCode: document.getElementById('newWoLockbox').value.trim(),
+          assignedCrew: document.getElementById('newWoCrew').value.trim(),
+          occupancy: document.getElementById('newWoOccupancy').value,
+          loanRef: document.getElementById('newWoLoanRef').value.trim(),
+          accessNotes: document.getElementById('newWoAccessNotes').value.trim(),
+          scope: document.getElementById('newWoScope').value.trim(),
+          status: 'New', bidStatus: 'Pending', bids: [],
+          invoice: { number: 'INV-' + num.replace(/^WO-?/i, ''), date: new Date().toISOString().slice(0, 10), status: 'Draft', taxPct: 0, discount: 0, items: [] },
+          documents: [], notes: [], qcChecklist: DEFAULT_QC.map(c => ({ ...c })), qcNotes: ''
+        };
+        state.workOrders.unshift(newWo); saveState(); populateClientSuggestions();
+        document.getElementById('newWoModal').classList.add('hidden'); e.target.reset(); openWorkOrder(newWo.id); showToast(`Created ${newWo.number}`);
+      });
+
+      const woDrop = document.getElementById('woPhotoDropzone'), woInp = document.getElementById('woPhotoInput');
+      woDrop.addEventListener('click', () => woInp.click()); woInp.addEventListener('change', (e) => handleWoFiles(e.target.files));
+      woDrop.addEventListener('dragover', (e) => { e.preventDefault(); }); woDrop.addEventListener('drop', (e) => { e.preventDefault(); handleWoFiles(e.dataTransfer.files); });
+      document.querySelectorAll('.pcat-btn').forEach(btn => btn.addEventListener('click', () => { woActivePhotoCat = btn.dataset.pcat; renderWoPhotos(); }));
+      ['woStampTag','woGlobalDateOverride','woStampDateFmt','woStampPos','woStampColor','woStampSize','woStampOpacity','woShowWo','woShowAddr','woShowCat','woShowDate'].forEach(id => document.getElementById(id).addEventListener('input', renderWoPhotos));
+      document.getElementById('woClearPhotosBtn').addEventListener('click', () => { const wo = getSelectedWo(); if (wo) { woPhotosMap[wo.id] = []; renderWoPhotos(); } });
+      document.getElementById('woExportZipBtn').addEventListener('click', async () => {
+        const wo = getSelectedWo(); const photos = wo ? (woPhotosMap[wo.id] || []) : [];
+        if (!photos.length) { showToast('Upload photos first'); return; }
+        const zip = new JSZip(), off = document.createElement('canvas'), opts = getWoStampOpts();
+        for (const p of photos) { drawStampedCanvas(off, p.img, buildWoStampLines(wo, p), opts); const blob = await new Promise(res => off.toBlob(res, 'image/jpeg', 0.92)); zip.folder(p.category).file(p.name.replace(/\.[^.]+$/, '') + '_stamped.jpg', blob); }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(await zip.generateAsync({ type: 'blob' })); a.download = `${wo.number}_stamped_photos.zip`; a.click();
+      });
+
+      document.getElementById('woBidStatusSelect').addEventListener('change', (e) => { const wo = getSelectedWo(); if (wo) { wo.bidStatus = e.target.value; saveState(); } });
+      document.getElementById('addBidLineBtn').addEventListener('click', () => { const wo = getSelectedWo(); if (wo) { wo.bids.push({ id: 'b-' + Date.now(), category: 'Debris', description: 'New repair scope', qty: 1, unit: 'EA', unitCost: 0, markup: 15, approvalStatus: 'Pending' }); saveState(); renderBids(); } });
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const wo = getSelectedWo(); if (!wo) return;
+        const rows = [['Category','Description','Qty','Unit','Unit Cost','Markup %','Approval Status','Total']];
+        wo.bids.forEach(l => rows.push([l.category, `"${String(l.description).replace(/"/g,'""')}"`, l.qty, l.unit, l.unitCost, l.markup, l.approvalStatus || 'Pending', (Number(l.qty)*Number(l.unitCost)*(1+Number(l.markup)/100)).toFixed(2)]));
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' })); a.download = `${wo.number}_bids.csv`; a.click();
+      });
+
+      ['invNumber','invDate','invStatus','invTaxPct','invDiscount'].forEach(id => document.getElementById(id).addEventListener('input', () => {
+        const wo = getSelectedWo(); if (!wo) return; const inv = ensureInvoice(wo);
+        inv.number = document.getElementById('invNumber').value; inv.date = document.getElementById('invDate').value; inv.status = document.getElementById('invStatus').value;
+        inv.taxPct = parseFloat(document.getElementById('invTaxPct').value || 0); inv.discount = parseFloat(document.getElementById('invDiscount').value || 0);
+        saveState(); updateInvoiceTotals(wo);
+      }));
+      document.getElementById('invImportBidBtn').addEventListener('click', () => { const wo = getSelectedWo(); if (!wo) return; ensureInvoice(wo).items = (wo.bids || []).map(b => ({ id: 'i-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), description: b.description, qty: b.qty, rate: Number((Number(b.unitCost)*(1+Number(b.markup)/100)).toFixed(2)) })); saveState(); renderInvoice(); });
+      document.getElementById('invAddLineBtn').addEventListener('click', () => { const wo = getSelectedWo(); if (!wo) return; ensureInvoice(wo).items.push({ id: 'i-' + Date.now(), description: 'Service line item', qty: 1, rate: 0 }); saveState(); renderInvoice(); });
+      document.getElementById('invExportCsvBtn').addEventListener('click', () => {
+        const wo = getSelectedWo(); if (!wo) return; const inv = ensureInvoice(wo);
+        const rows = [['Description','Qty','Rate','Amount']]; inv.items.forEach(i => rows.push([`"${String(i.description).replace(/"/g,'""')}"`, i.qty, i.rate, (Number(i.qty)*Number(i.rate)).toFixed(2)]));
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' })); a.download = `${inv.number || 'invoice'}.csv`; a.click();
+      });
+      document.getElementById('invDownloadPdfBtn').addEventListener('click', downloadInvoicePdf);
+      document.getElementById('invPrintBtn').addEventListener('click', () => window.print());
+
+      ['vInvVendorName', 'vInvNumber', 'vInvDate', 'vInvStatus'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+          const wo = getSelectedWo(); if (!wo) return;
+          const vInv = ensureVendorInvoice(wo);
+          vInv.vendorName = document.getElementById('vInvVendorName').value;
+          vInv.number = document.getElementById('vInvNumber').value;
+          vInv.date = document.getElementById('vInvDate').value;
+          vInv.status = document.getElementById('vInvStatus').value;
+          saveState();
+        });
+      });
+      document.getElementById('vInvImportBidBtn').addEventListener('click', () => {
+        const wo = getSelectedWo(); if (!wo) return;
+        ensureVendorInvoice(wo).items = (wo.bids || []).map(b => ({
+          id: 'vi-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          description: b.description,
+          qty: b.qty,
+          rate: Number(b.unitCost || 0)
+        }));
+        saveState(); renderVendorInvoice(); showToast('Imported base costs from bids');
+      });
+      document.getElementById('vInvAddLineBtn').addEventListener('click', () => {
+        const wo = getSelectedWo(); if (!wo) return;
+        ensureVendorInvoice(wo).items.push({ id: 'vi-' + Date.now(), description: 'Vendor labor / material', qty: 1, rate: 0 });
+        saveState(); renderVendorInvoice();
+      });
+      document.getElementById('vInvExportCsvBtn').addEventListener('click', () => {
+        const wo = getSelectedWo(); if (!wo) return;
+        const vInv = ensureVendorInvoice(wo);
+        const rows = [['Vendor', 'Vendor Invoice #', 'Status', 'Description', 'Qty', 'Vendor Rate', 'Amount']];
+        vInv.items.forEach(i => rows.push([`"${String(vInv.vendorName || '').replace(/"/g, '""')}"`, vInv.number, vInv.status, `"${String(i.description).replace(/"/g, '""')}"`, i.qty, i.rate, (Number(i.qty) * Number(i.rate)).toFixed(2)]));
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' })); a.download = `${vInv.number || 'vendor_invoice'}.csv`; a.click();
+      });
+
+      const docDrop = document.getElementById('docDropzone'), docInp = document.getElementById('docInput');
+      docDrop.addEventListener('click', () => docInp.click()); docInp.addEventListener('change', (e) => handleDocFiles(e.target.files));
+      docDrop.addEventListener('dragover', (e) => { e.preventDefault(); }); docDrop.addEventListener('drop', (e) => { e.preventDefault(); handleDocFiles(e.dataTransfer.files); });
+
+      document.getElementById('addNoteBtn').addEventListener('click', () => {
+        const wo = getSelectedWo(), text = document.getElementById('noteBody').value.trim(); if (!wo || !text) return;
+        if (!wo.notes) wo.notes = [];
+        wo.notes.unshift({ id: 'n-' + Date.now(), author: document.getElementById('noteAuthor').value.trim() || 'User', category: document.getElementById('noteCategory').value, text, pinned: document.getElementById('notePinned').checked, createdAt: new Date().toISOString() });
+        document.getElementById('noteBody').value = ''; document.getElementById('notePinned').checked = false; saveState(); renderNotes();
+      });
+      document.getElementById('noteSearch').addEventListener('input', renderNotes); document.getElementById('noteFilterCat').addEventListener('change', renderNotes);
+      document.getElementById('qcProcessorNotes').addEventListener('input', (e) => { const wo = getSelectedWo(); if (wo) { wo.qcNotes = e.target.value; saveState(); } });
+
+      document.getElementById('closePreviewModal').addEventListener('click', () => document.getElementById('photoPreviewModal').classList.add('hidden'));
+      document.getElementById('closeDocPreviewModal').addEventListener('click', () => document.getElementById('docPreviewModal').classList.add('hidden'));
+
+      const glDrop = document.getElementById('glDropzone'), glInp = document.getElementById('glInput');
+      glDrop.addEventListener('click', () => glInp.click()); glInp.addEventListener('change', (e) => handleGlobalFiles(e.target.files));
+      glDrop.addEventListener('dragover', (e) => { e.preventDefault(); }); glDrop.addEventListener('drop', (e) => { e.preventDefault(); handleGlobalFiles(e.dataTransfer.files); });
+      ['glWo','glAddr','glTag','glDateOverride','glDateFmt','glPos','glColor'].forEach(id => document.getElementById(id).addEventListener('input', renderGlobalStamper));
+      document.getElementById('glExportZipBtn').addEventListener('click', async () => {
+        if (!glPhotos.length) { showToast('Upload photos first'); return; }
+        const zip = new JSZip(), off = document.createElement('canvas'), override = document.getElementById('glDateOverride').value;
+        for (const p of glPhotos) { drawStampedCanvas(off, p.img, [[document.getElementById('glTag').value.trim(), document.getElementById('glWo').value.trim()].filter(Boolean).join(' • '), document.getElementById('glAddr').value.trim(), fmtStampDate(override ? new Date(override) : p.date, document.getElementById('glDateFmt').value)], { pos: document.getElementById('glPos').value, color: document.getElementById('glColor').value, fontSizePct: 2.8, opacity: 70 }); const blob = await new Promise(res => off.toBlob(res, 'image/jpeg', 0.92)); zip.file(p.name.replace(/\.[^.]+$/, '') + '_stamped.jpg', blob); }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(await zip.generateAsync({ type: 'blob' })); a.download = 'stamped_batch.zip'; a.click();
+      });
+    });
+  </script>
+</body>
+</html>
