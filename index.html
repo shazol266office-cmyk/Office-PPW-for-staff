@@ -513,6 +513,15 @@
                     <option value="Bid">Bid</option>
                   </select>
                   <button type="button" id="woApplySelectedCatBtn" class="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold">Label Selected</button>
+                  <button type="button" id="woDownloadSelectedZipBtn" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold inline-flex items-center gap-1">
+                    <i data-lucide="download" class="w-3 h-3"></i> Download Selected
+                  </button>
+                  <button type="button" id="woDeleteSelectedBtn" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold inline-flex items-center gap-1">
+                    <i data-lucide="trash-2" class="w-3 h-3"></i> Delete Selected
+                  </button>
+                  <button type="button" id="woDeleteAllBtn" class="px-2.5 py-1 rounded-lg bg-white border border-rose-300 hover:bg-rose-50 text-rose-700 text-[11px] font-bold inline-flex items-center gap-1">
+                    <i data-lucide="trash" class="w-3 h-3"></i> Delete All
+                  </button>
                 </div>
               </div>
               <div id="woPhotoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
@@ -899,6 +908,9 @@
                 <div class="flex items-center gap-1.5">
                   <button type="button" id="glSelectAllBtn" class="px-2 py-0.5 rounded bg-white border border-brand-200 text-brand-700 font-semibold">Check All</button>
                   <button type="button" id="glClearSelectBtn" class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600 font-semibold">Uncheck All</button>
+                  <button type="button" id="glDownloadSelectedZipBtn" class="px-2.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-white font-bold">Download Selected</button>
+                  <button type="button" id="glDeleteSelectedBtn" class="px-2.5 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold">Delete Selected</button>
+                  <button type="button" id="glDeleteAllBtn" class="px-2.5 py-0.5 rounded bg-white border border-rose-300 hover:bg-rose-50 text-rose-700 font-bold">Delete All</button>
                 </div>
               </div>
               <div class="bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center min-h-[240px]">
@@ -1101,7 +1113,7 @@
 
     const STORAGE_KEY = 'preservops_state_v2';
     const PASSCODE_STORAGE_KEY = 'preservops_team_token';
-    const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycby_gps3dBSHdcomwKKDnix91NAWHHneqfqTpBk0JJR8zo0NRIorgKKmgGfQ1wzKMf-DOw/exec';
+    const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbyMpxc_cGh3ReazfRXqeE-KX25Mv5WHL3vj8KgXYfbyl-5A6LsDcEVRcEJ3Xnjmj31oRA/exec';
     let cloudSyncTimer = null;
 
     const DEFAULT_QC = [
@@ -2834,6 +2846,97 @@
         showToast(`Labeled ${count} selected photo${count === 1 ? '' : 's'} as ${targetCat}`);
       });
 
+      document.getElementById('woDownloadSelectedZipBtn').addEventListener('click', async () => {
+        const wo = getSelectedWo(); if (!wo) return;
+        const all = woPhotosMap[wo.id] || [];
+        const set = woSelectedPhotoIds[wo.id] || new Set();
+        const selected = all.filter(p => set.has(p.id));
+        if (!selected.length) { showToast('Select one or more photos first'); return; }
+        if (!window.JSZip) { showToast('ZIP library still loading, try again'); return; }
+        showToast(`Preparing ${selected.length} stamped photo${selected.length === 1 ? '' : 's'}...`);
+        const zip = new JSZip();
+        const off = document.createElement('canvas');
+        const opts = getWoStampOpts();
+        for (const p of selected) {
+          drawStampedCanvas(off, p.img, buildWoStampLines(wo, p), opts);
+          const blob = await new Promise(res => off.toBlob(res, 'image/jpeg', 0.92));
+          zip.folder(p.category || 'Before').file(p.name.replace(/\.[^.]+$/, '') + '_stamped.jpg', blob);
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(await zip.generateAsync({ type: 'blob' }));
+        a.download = `${wo.number}_selected_photos.zip`;
+        a.click();
+        showToast(`Downloaded ${selected.length} selected photo${selected.length === 1 ? '' : 's'}`);
+      });
+
+      document.getElementById('woExportZipBtn').addEventListener('click', async () => {
+        const wo = getSelectedWo(); if (!wo) return;
+        const all = woPhotosMap[wo.id] || [];
+        if (!all.length) { showToast('Upload photos first'); return; }
+        if (!window.JSZip) { showToast('ZIP library still loading, try again'); return; }
+        const zip = new JSZip();
+        const off = document.createElement('canvas');
+        const opts = getWoStampOpts();
+        for (const p of all) {
+          drawStampedCanvas(off, p.img, buildWoStampLines(wo, p), opts);
+          const blob = await new Promise(res => off.toBlob(res, 'image/jpeg', 0.92));
+          zip.folder(p.category || 'Before').file(p.name.replace(/\.[^.]+$/, '') + '_stamped.jpg', blob);
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(await zip.generateAsync({ type: 'blob' }));
+        a.download = `${wo.number}_all_photos.zip`;
+        a.click();
+        showToast(`Downloaded all ${all.length} photos`);
+      });
+
+      document.getElementById('woClearPhotosBtn').addEventListener('click', () => {
+        const wo = getSelectedWo(); if (!wo) return;
+        const removed = woPhotosMap[wo.id] || [];
+        removed.forEach(p => deleteFileBackupFromIdb(p.id));
+        if (Array.isArray(wo.photos)) {
+          wo.photos.forEach(p => deleteFileBackupFromIdb(p.id));
+          wo.photos = [];
+        }
+        woPhotosMap[wo.id] = [];
+        woSelectedPhotoIds[wo.id] = new Set();
+        saveState();
+        renderWoPhotos();
+        showToast('Deleted all photos');
+      });
+
+      document.getElementById('woDeleteSelectedBtn').addEventListener('click', () => {
+        const wo = getSelectedWo(); if (!wo) return;
+        const set = woSelectedPhotoIds[wo.id] || new Set();
+        if (!set.size) { showToast('Select one or more photos first'); return; }
+        const before = (woPhotosMap[wo.id] || []).length;
+        set.forEach(id => deleteFileBackupFromIdb(id));
+        woPhotosMap[wo.id] = (woPhotosMap[wo.id] || []).filter(p => !set.has(p.id));
+        if (Array.isArray(wo.photos)) {
+          wo.photos = wo.photos.filter(p => !set.has(p.id));
+        }
+        const removedCount = before - woPhotosMap[wo.id].length;
+        woSelectedPhotoIds[wo.id] = new Set();
+        saveState();
+        renderWoPhotos();
+        showToast(`Deleted ${removedCount} selected photo${removedCount === 1 ? '' : 's'}`);
+      });
+
+      document.getElementById('woDeleteAllBtn').addEventListener('click', () => {
+        const wo = getSelectedWo(); if (!wo) return;
+        const count = (woPhotosMap[wo.id] || []).length;
+        if (!count && !(wo.photos && wo.photos.length)) { showToast('No photos to delete'); return; }
+        (woPhotosMap[wo.id] || []).forEach(p => deleteFileBackupFromIdb(p.id));
+        if (Array.isArray(wo.photos)) {
+          wo.photos.forEach(p => deleteFileBackupFromIdb(p.id));
+          wo.photos = [];
+        }
+        woPhotosMap[wo.id] = [];
+        woSelectedPhotoIds[wo.id] = new Set();
+        saveState();
+        renderWoPhotos();
+        showToast(`Deleted all ${count} photo${count === 1 ? '' : 's'}`);
+      });
+
       document.getElementById('woBidStatusSelect').addEventListener('change', (e) => { const wo = getSelectedWo(); if (wo) { wo.bidStatus = e.target.value; saveState(); } });
       document.getElementById('addBidLineBtn').addEventListener('click', () => { const wo = getSelectedWo(); if (wo) { wo.bids.push({ id: 'b-' + Date.now(), category: 'Debris', description: 'New repair scope', qty: 1, unit: 'EA', unitCost: 0, markup: 15, approvalStatus: 'Pending' }); saveState(); renderBids(); } });
       document.getElementById('exportCsvBtn').addEventListener('click', () => {
@@ -2924,6 +3027,39 @@
       document.getElementById('glClearSelectBtn').addEventListener('click', () => {
         glPhotos.forEach(p => { p.selected = false; });
         renderGlobalStamper();
+      });
+      document.getElementById('glDownloadSelectedZipBtn').addEventListener('click', async () => {
+        const selected = glPhotos.filter(p => p.selected);
+        if (!selected.length) { showToast('Check one or more photos first'); return; }
+        const zip = new JSZip(), off = document.createElement('canvas'), override = document.getElementById('glDateOverride').value;
+        for (const p of selected) {
+          const cat = p.category || 'Before';
+          drawStampedCanvas(off, p.img, [[document.getElementById('glTag').value.trim(), document.getElementById('glWo').value.trim(), cat.toUpperCase()].filter(Boolean).join(' • '), document.getElementById('glAddr').value.trim(), fmtStampDate(override ? new Date(override) : p.date, document.getElementById('glDateFmt').value)], { pos: document.getElementById('glPos').value, color: document.getElementById('glColor').value, fontSizePct: 2.8, opacity: 70 });
+          const blob = await new Promise(res => off.toBlob(res, 'image/jpeg', 0.92));
+          zip.folder(cat).file(p.name.replace(/\.[^.]+$/, '') + '_stamped.jpg', blob);
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(await zip.generateAsync({ type: 'blob' }));
+        a.download = 'selected_stamped_batch.zip';
+        a.click();
+        showToast(`Downloaded ${selected.length} selected photo${selected.length === 1 ? '' : 's'}`);
+      });
+      document.getElementById('glDeleteSelectedBtn').addEventListener('click', () => {
+        const before = glPhotos.length;
+        glPhotos = glPhotos.filter(p => !p.selected);
+        const removed = before - glPhotos.length;
+        if (!removed) { showToast('Check one or more photos first'); return; }
+        if (glSelectedIdx >= glPhotos.length) glSelectedIdx = Math.max(0, glPhotos.length - 1);
+        renderGlobalStamper();
+        showToast(`Deleted ${removed} selected photo${removed === 1 ? '' : 's'}`);
+      });
+      document.getElementById('glDeleteAllBtn').addEventListener('click', () => {
+        if (!glPhotos.length) { showToast('No photos to delete'); return; }
+        const count = glPhotos.length;
+        glPhotos = [];
+        glSelectedIdx = 0;
+        renderGlobalStamper();
+        showToast(`Deleted all ${count} photo${count === 1 ? '' : 's'}`);
       });
       document.getElementById('glApplyAllCatBtn').addEventListener('click', () => {
         if (!glPhotos.length) { showToast('Upload photos first'); return; }
