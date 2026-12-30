@@ -748,7 +748,7 @@
               <input id="docInput" type="file" multiple class="hidden" />
               <i data-lucide="file-up" class="w-7 h-7 text-brand-600 mx-auto mb-1.5"></i>
               <p class="text-sm font-bold text-slate-800">Drop documents here or click to upload</p>
-              <p class="text-[11px] text-slate-500 mt-0.5">PDF, PNG, JPG, TXT, DOCX • Files &gt; 1MB kept for current session</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">PDF, PNG, JPG, TXT, DOCX • Syncs to Google Drive + Backup folder</p>
             </div>
             <div id="docList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
           </div>
@@ -1101,7 +1101,7 @@
 
     const STORAGE_KEY = 'preservops_state_v2';
     const PASSCODE_STORAGE_KEY = 'preservops_team_token';
-    const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzleVvB7vzQaOa3K21-KLM2XDkY6JnFfUnnJNbfZErq7ypYIKr7RzPiuhClCy8QGU-nDw/exec';
+    const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycby_gps3dBSHdcomwKKDnix91NAWHHneqfqTpBk0JJR8zo0NRIorgKKmgGfQ1wzKMf-DOw/exec';
     let cloudSyncTimer = null;
 
     const DEFAULT_QC = [
@@ -1346,20 +1346,88 @@
       return null;
     }
 
+    function postUploadViaHiddenForm(url, fields, timeoutMs = 25000) {
+      return new Promise((resolve, reject) => {
+        const iframeName = '__preservUploadFrame_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const iframe = document.createElement('iframe');
+        iframe.name = iframeName;
+        iframe.style.display = 'none';
+
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = url;
+        form.target = iframeName;
+        form.style.display = 'none';
+
+        Object.entries(fields).forEach(([k, v]) => {
+          const inp = document.createElement('input');
+          inp.type = 'hidden';
+          inp.name = k;
+          inp.value = String(v ?? '');
+          form.appendChild(inp);
+        });
+
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          setTimeout(() => {
+            try { if (form.parentNode) form.parentNode.removeChild(form); } catch (_) {}
+            try { if (iframe.parentNode) iframe.parentNode.removeChild(iframe); } catch (_) {}
+          }, 500);
+        };
+
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error('Form POST upload timed out'));
+        }, timeoutMs);
+
+        iframe.addEventListener('load', () => {
+          cleanup();
+          resolve({ ok: true, via: 'form_post' });
+        });
+        iframe.addEventListener('error', () => {
+          cleanup();
+          reject(new Error('Form POST upload failed'));
+        });
+
+        document.body.appendChild(iframe);
+        document.body.appendChild(form);
+        form.submit();
+      });
+    }
+
     async function uploadFileToDrive(name, mimeType, dataUrl) {
       const token = getTeamToken();
       if (!token) {
         throw new Error('Missing team passcode. Click Key in sidebar or sign in first.');
       }
 
-      const isEmbedded = window.self !== window.top;
-      if (!isEmbedded) {
+      // 1) Try standard fetch POST first (works on GitHub Pages and most browsers)
+      try {
+        const res = await fetch(CLOUD_SYNC_URL, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'upload_file',
+            token,
+            name,
+            mimeType,
+            dataUrl
+          })
+        });
+        const rawText = await res.text();
+        let json = null;
+        try { json = JSON.parse(rawText); } catch (_) {}
+        if (res.ok && json && json.ok) return json;
+        if (json && json.error) throw new Error(json.error);
+      } catch (postErr) {
+        // 2) Embedded / iframe CORS fallback: POST body via hidden form (avoids GET URL length limits)
         try {
-          const res = await fetch(CLOUD_SYNC_URL, {
-            method: 'POST',
-            redirect: 'follow',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
+          await postUploadViaHiddenForm(CLOUD_SYNC_URL, {
+            payload: JSON.stringify({
               action: 'upload_file',
               token,
               name,
@@ -1367,14 +1435,12 @@
               dataUrl
             })
           });
-          const rawText = await res.text();
-          let json = null;
-          try { json = JSON.parse(rawText); } catch (_) {}
-          if (res.ok && json && json.ok) return json;
-          if (json && json.error) throw new Error(json.error);
-        } catch (postErr) {
-          if (String(dataUrl || '').length > 1800000) {
-            throw new Error(postErr && postErr.message ? postErr.message : 'POST upload failed (file too large for fallback)');
+          // Note: hidden form POST is opaque in cross-origin iframes; caller can verify in Drive
+          return { ok: false, pendingVerify: true, error: 'Sent via iframe POST; verify Drive or check Apps Script Executions' };
+        } catch (formErr) {
+          // 3) Last-resort JSONP GET only for small files (< 250 KB base64)
+          if (String(dataUrl || '').length > 250000) {
+            throw new Error(postErr && postErr.message ? postErr.message : 'Upload failed (CORS/iframe block)');
           }
         }
       }
@@ -1412,7 +1478,7 @@
         script.src = `${CLOUD_SYNC_URL}?${params.toString()}`;
         script.onerror = () => {
           cleanup();
-          reject(new Error('Drive upload blocked in iframe. Verify Code.gs is deployed as Anyone.'));
+          reject(new Error('Drive upload blocked in iframe. Open GitHub Pages directly or verify Anyone access.'));
         };
         document.body.appendChild(script);
       });
@@ -2045,9 +2111,10 @@
       wo.documents.forEach(d => {
         const fileSrc = d.viewUrl || d.openUrl || d.dataUrl || '';
         const dlSrc = d.downloadUrl || d.dataUrl || fileSrc;
+        const errTag = d.uploadError ? ` • <span class="text-rose-600">${String(d.uploadError).replace(/</g, '&lt;')}</span>` : '';
         const row = document.createElement('div');
         row.className = 'p-3 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50 text-xs';
-        row.innerHTML = `<div><div class="font-bold text-slate-800">${d.name}</div><div class="text-[11px] text-slate-500">${d.category} • ${(d.size / 1024).toFixed(1)} KB ${d.driveId ? '• <span class="text-emerald-700 font-semibold">Google Drive + Backup</span>' : '• <span class="text-amber-700 font-semibold">Local Backup (Retry Ready)</span>'}</div></div><div class="flex items-center gap-1.5">${!d.driveId ? '<button class="retry-doc px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-semibold">Retry Drive</button>' : ''}<button class="prev-doc px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 font-semibold">Preview</button><a href="${dlSrc}" target="_blank" rel="noopener" download="${d.name}" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">Download</a><button class="del-doc p-1.5 text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`;
+        row.innerHTML = `<div><div class="font-bold text-slate-800">${d.name}</div><div class="text-[11px] text-slate-500">${d.category} • ${(d.size / 1024).toFixed(1)} KB ${d.driveId ? '• <span class="text-emerald-700 font-semibold">Google Drive + Backup</span>' : '• <span class="text-amber-700 font-semibold">Local Backup (Retry Ready)</span>'}${errTag}</div></div><div class="flex items-center gap-1.5">${!d.driveId ? '<button class="retry-doc px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-semibold">Retry Drive</button>' : ''}<button class="prev-doc px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 font-semibold">Preview</button><a href="${dlSrc}" target="_blank" rel="noopener" download="${d.name}" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">Download</a><button class="del-doc p-1.5 text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`;
         const retryBtn = row.querySelector('.retry-doc');
         if (retryBtn) {
           retryBtn.addEventListener('click', async () => {
@@ -2056,18 +2123,29 @@
             showToast(`Retrying ${d.name}...`);
             try {
               const uploaded = await uploadFileToDrive(`${wo.number}_${d.name}`, d.type || 'application/octet-stream', bak.dataUrl);
-              d.driveId = uploaded.id;
-              d.backupId = uploaded.backupId || '';
-              d.viewUrl = uploaded.viewUrl;
-              d.downloadUrl = uploaded.downloadUrl;
-              d.openUrl = uploaded.openUrl;
-              delete d.dataUrl;
-              await deleteFileBackupFromIdb(d.id);
-              saveState();
-              renderDocuments();
-              showToast(`Backed up ${d.name} to Google Drive`);
+              if (uploaded && uploaded.ok && uploaded.id) {
+                d.driveId = uploaded.id;
+                d.backupId = uploaded.backupId || '';
+                d.viewUrl = uploaded.viewUrl;
+                d.downloadUrl = uploaded.downloadUrl;
+                d.openUrl = uploaded.openUrl;
+                delete d.uploadError;
+                delete d.dataUrl;
+                await deleteFileBackupFromIdb(d.id);
+                saveToIdb(state);
+                renderDocuments();
+                showToast(`Backed up ${d.name} to Google Drive`);
+              } else {
+                d.uploadError = (uploaded && uploaded.error) || 'Sent via iframe POST; verify Drive';
+                saveToIdb(state);
+                renderDocuments();
+                showToast(d.uploadError);
+              }
             } catch (err) {
-              showToast(`Retry failed: ${err && err.message ? err.message : 'check Drive'}`);
+              d.uploadError = err && err.message ? err.message : 'check Drive';
+              saveToIdb(state);
+              renderDocuments();
+              showToast(`Retry failed: ${d.uploadError}`);
             }
           });
         }
@@ -2109,24 +2187,39 @@
           showToast(`Uploading ${file.name} to Google Drive...`);
           try {
             const uploaded = await uploadFileToDrive(`${wo.number}_${file.name}`, file.type || 'application/octet-stream', dataUrl);
-            wo.documents.push({
-              id: docId,
-              driveId: uploaded.id,
-              backupId: uploaded.backupId || '',
-              name: file.name,
-              size: file.size,
-              type: file.type || 'application/octet-stream',
-              category: cat,
-              description: desc,
-              viewUrl: uploaded.viewUrl,
-              downloadUrl: uploaded.downloadUrl,
-              openUrl: uploaded.openUrl
-            });
-            await deleteFileBackupFromIdb(docId);
-            saveToIdb(state);
-            renderDocuments();
-            const synced = await saveToCloudNow(state);
-            showToast(synced ? `Saved ${file.name} to Drive, Backup & Sheet` : `Saved ${file.name} to Drive (Sheet sync pending)`);
+            if (uploaded && uploaded.ok && uploaded.id) {
+              wo.documents.push({
+                id: docId,
+                driveId: uploaded.id,
+                backupId: uploaded.backupId || '',
+                name: file.name,
+                size: file.size,
+                type: file.type || 'application/octet-stream',
+                category: cat,
+                description: desc,
+                viewUrl: uploaded.viewUrl,
+                downloadUrl: uploaded.downloadUrl,
+                openUrl: uploaded.openUrl
+              });
+              await deleteFileBackupFromIdb(docId);
+              saveToIdb(state);
+              renderDocuments();
+              const synced = await saveToCloudNow(state);
+              showToast(synced ? `Saved ${file.name} to Drive, Backup & Sheet` : `Saved ${file.name} to Drive (Sheet sync pending)`);
+            } else {
+              wo.documents.push({
+                id: docId,
+                name: file.name,
+                size: file.size,
+                type: file.type || 'application/octet-stream',
+                category: cat,
+                description: desc,
+                uploadError: (uploaded && uploaded.error) || 'Sent via iframe POST; verify Drive'
+              });
+              saveToIdb(state);
+              renderDocuments();
+              showToast((uploaded && uploaded.error) || `Sent ${file.name} via iframe POST`);
+            }
           } catch (err) {
             console.warn('Drive doc upload failed:', err);
             wo.documents.push({
@@ -2135,11 +2228,12 @@
               size: file.size,
               type: file.type || 'application/octet-stream',
               category: cat,
-              description: desc
+              description: desc,
+              uploadError: err && err.message ? err.message : 'Drive upload failed'
             });
             saveToIdb(state);
             renderDocuments();
-            showToast(`Saved ${file.name} to local backup (click Retry Drive)`);
+            showToast(`Local backup saved: ${err && err.message ? err.message : 'click Retry Drive'}`);
           }
         };
         r.readAsDataURL(file);
