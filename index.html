@@ -1916,19 +1916,101 @@
       const wo = getSelectedWo(); if (!wo) return;
       if (!woPhotosMap[wo.id]) woPhotosMap[wo.id] = [];
       const defaultCat = woActivePhotoCat === 'ALL' ? 'Before' : woActivePhotoCat;
+      if (!wo.photos) wo.photos = [];
       Array.from(files).forEach(file => {
         if (!file.type.startsWith('image/')) return;
         const r = new FileReader();
         r.onload = (ev) => {
+          const dataUrl = ev.target.result;
           const img = new Image();
-          img.onload = () => {
-            woPhotosMap[wo.id].push({ id: 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name: file.name, img, date: new Date(file.lastModified || Date.now()), category: defaultCat, caption: '' });
+          img.onload = async () => {
+            const photoId = 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+            const photoDate = new Date(file.lastModified || Date.now());
+            const memPhoto = {
+              id: photoId,
+              name: file.name,
+              img,
+              date: photoDate,
+              category: defaultCat,
+              caption: ''
+            };
+            woPhotosMap[wo.id].push(memPhoto);
             renderWoPhotos();
+
+            // Persist photo locally in IndexedDB immediately so refresh never loses it
+            await saveFileBackupToIdb(photoId, { name: file.name, type: file.type || 'image/jpeg', dataUrl });
+            wo.photos.push({
+              id: photoId,
+              name: file.name,
+              date: photoDate.toISOString(),
+              category: defaultCat,
+              caption: '',
+              type: file.type || 'image/jpeg'
+            });
+            saveState();
+
+            // Upload to Google Drive in background and save Drive URL into wo.photos
+            try {
+              const uploaded = await uploadFileToDrive(`${wo.number}_PHOTO_${file.name}`, file.type || 'image/jpeg', dataUrl);
+              if (uploaded && uploaded.ok && uploaded.id) {
+                const meta = (wo.photos || []).find(p => p.id === photoId);
+                if (meta) {
+                  meta.driveId = uploaded.id;
+                  meta.viewUrl = uploaded.viewUrl;
+                  meta.downloadUrl = uploaded.downloadUrl;
+                  meta.openUrl = uploaded.openUrl;
+                }
+                await deleteFileBackupFromIdb(photoId);
+                saveState();
+                showToast(`Synced photo ${file.name} to Drive`);
+              }
+            } catch (err) {
+              console.warn('Photo Drive upload warning:', err);
+            }
           };
-          img.src = ev.target.result;
+          img.src = dataUrl;
         };
         r.readAsDataURL(file);
       });
+    }
+
+    async function hydrateWoPhotos(wo) {
+      if (!wo || !Array.isArray(wo.photos) || !wo.photos.length) return;
+      if (!woPhotosMap[wo.id]) woPhotosMap[wo.id] = [];
+      const existingIds = new Set(woPhotosMap[wo.id].map(p => p.id));
+      let added = false;
+
+      for (const meta of wo.photos) {
+        if (existingIds.has(meta.id)) continue;
+        let src = meta.viewUrl || '';
+        if (!src) {
+          const bak = await getFileBackupFromIdb(meta.id);
+          if (bak && bak.dataUrl) src = bak.dataUrl;
+        }
+        if (!src) continue;
+
+        await new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            woPhotosMap[wo.id].push({
+              id: meta.id,
+              name: meta.name || 'photo.jpg',
+              img,
+              date: meta.date ? new Date(meta.date) : new Date(),
+              category: meta.category || 'Before',
+              caption: meta.caption || ''
+            });
+            added = true;
+            resolve();
+          };
+          img.onerror = () => resolve();
+          img.src = src;
+        });
+      }
+      if (added && state.selectedWoId === wo.id) {
+        renderWoPhotos();
+      }
     }
 
     function updateBidTotalsUi(wo, tr, line) {
@@ -2168,9 +2250,9 @@
           await deleteFileBackupFromIdb(d.id);
           saveState();
           renderDocuments();
-        });
-        list.appendChild(row);
-      });
+      showView('workspace');
+      renderDetails(); renderWoPhotos(); renderBids(); renderInvoice(); renderVendorInvoice(); renderDocuments(); renderNotes(); renderQc();
+      hydrateWoPhotos(wo);
       safeIcons();
     }
 
