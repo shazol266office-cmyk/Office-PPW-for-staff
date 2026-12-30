@@ -1077,7 +1077,7 @@
 
     const STORAGE_KEY = 'preservops_state_v2';
     const PASSCODE_STORAGE_KEY = 'preservops_team_token';
-    const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbydFtjJWz9gZv-Wx6uHUhNhRQFUDg-OHij6w1HeuT8WLdO-234NmSYle1vI1bVrAWIOSQ/exec';
+    const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwPib_b0WYmiJ4SAh9XxQuwJHvGeypLeqgAoeRHi-6fUjreQP0BnSkEusweG7eln27t5Q/exec';
     let cloudSyncTimer = null;
 
     const DEFAULT_QC = [
@@ -1271,25 +1271,75 @@
     }
 
     async function uploadFileToDrive(name, mimeType, dataUrl) {
-      const res = await fetch(CLOUD_SYNC_URL, {
-        method: 'POST',
-        redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
+      const token = getTeamToken();
+      if (!token) {
+        throw new Error('Missing team passcode. Click Key in sidebar or sign in first.');
+      }
+
+      const isEmbedded = window.self !== window.top;
+      if (!isEmbedded) {
+        try {
+          const res = await fetch(CLOUD_SYNC_URL, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'upload_file',
+              token,
+              name,
+              mimeType,
+              dataUrl
+            })
+          });
+          const rawText = await res.text();
+          let json = null;
+          try { json = JSON.parse(rawText); } catch (_) {}
+          if (res.ok && json && json.ok) return json;
+          if (json && json.error) throw new Error(json.error);
+        } catch (postErr) {
+          if (String(dataUrl || '').length > 1800000) {
+            throw new Error(postErr && postErr.message ? postErr.message : 'POST upload failed (file too large for fallback)');
+          }
+        }
+      }
+
+      return await new Promise((resolve, reject) => {
+        const cbName = '__preservDriveCb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        const script = document.createElement('script');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+          if (script.parentNode) script.parentNode.removeChild(script);
+        };
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error('Drive upload timed out. Check Apps Script deployment access (Anyone).'));
+        }, 20000);
+
+        window[cbName] = (data) => {
+          cleanup();
+          if (data && data.ok) resolve(data);
+          else reject(new Error((data && data.error) || 'Drive upload failed'));
+        };
+
+        const params = new URLSearchParams({
           action: 'upload_file',
-          token: getTeamToken(),
+          token,
           name,
           mimeType,
-          dataUrl
-        })
+          dataUrl,
+          callback: cbName
+        });
+        script.src = `${CLOUD_SYNC_URL}?${params.toString()}`;
+        script.onerror = () => {
+          cleanup();
+          reject(new Error('Drive upload blocked in iframe. Verify Code.gs is deployed as Anyone.'));
+        };
+        document.body.appendChild(script);
       });
-      const rawText = await res.text();
-      let json = null;
-      try { json = JSON.parse(rawText); } catch (_) {}
-      if (!res.ok || !json || !json.ok) {
-        throw new Error((json && json.error) || 'Drive upload failed');
-      }
-      return json;
     }
 
     async function saveToCloudNow(snapshot) {
