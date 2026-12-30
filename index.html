@@ -1167,6 +1167,7 @@
     async function uploadFileToDrive(name, mimeType, dataUrl) {
       const res = await fetch(CLOUD_SYNC_URL, {
         method: 'POST',
+        redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action: 'upload_file',
@@ -1176,39 +1177,44 @@
           dataUrl
         })
       });
-      const json = await res.json().catch(() => null);
+      const rawText = await res.text();
+      let json = null;
+      try { json = JSON.parse(rawText); } catch (_) {}
       if (!res.ok || !json || !json.ok) {
         throw new Error((json && json.error) || 'Drive upload failed');
       }
       return json;
     }
 
+    async function saveToCloudNow(snapshot) {
+      if (!CLOUD_SYNC_URL) return false;
+      try {
+        const res = await fetch(CLOUD_SYNC_URL, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ token: getTeamToken(), state: snapshot })
+        });
+        const rawText = await res.text();
+        let result = null;
+        try { result = JSON.parse(rawText); } catch (_) {}
+        if (!res.ok || (result && result.ok === false)) {
+          setSyncLabel(result && result.error === 'Unauthorized' ? 'Passcode Required' : 'Sync Error', false);
+          return false;
+        }
+        setSyncLabel('Connected', true);
+        return true;
+      } catch (e) {
+        console.warn('Cloud save warning:', e);
+        setSyncLabel('Offline', false);
+        return false;
+      }
+    }
+
     function scheduleCloudSave(snapshot) {
       if (!CLOUD_SYNC_URL) return;
       clearTimeout(cloudSyncTimer);
-      cloudSyncTimer = setTimeout(async () => {
-        try {
-          const res = await fetch(CLOUD_SYNC_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ token: getTeamToken(), state: snapshot })
-          });
-          if (!res.ok) {
-            setSyncLabel('Sync Error', false);
-            return;
-          }
-          const result = await res.json().catch(() => null);
-          if (result && result.ok === false) {
-            setSyncLabel(result.error === 'Unauthorized' ? 'Passcode Required' : 'Sync Error', false);
-            if (result.error === 'Unauthorized') showToast('Team passcode rejected by Google Sheet');
-            return;
-          }
-          setSyncLabel('Connected', true);
-        } catch (e) {
-          console.warn('Cloud save warning:', e);
-          setSyncLabel('Offline', false);
-        }
-      }, 600);
+      cloudSyncTimer = setTimeout(() => { saveToCloudNow(snapshot); }, 600);
     }
 
     const WO_TYPES = [
@@ -1730,9 +1736,11 @@
               downloadUrl: uploaded.downloadUrl,
               openUrl: uploaded.openUrl
             });
-            saveState();
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+            saveToIdb(state);
             renderDocuments();
-            showToast(`Saved ${file.name} to Google Drive`);
+            const synced = await saveToCloudNow(state);
+            showToast(synced ? `Saved ${file.name} to Google Drive & Sheet` : `Saved ${file.name} to Drive (Sheet sync pending)`);
           } catch (err) {
             console.warn('Drive doc upload failed:', err);
             wo.documents.push({
@@ -1746,7 +1754,7 @@
             });
             if (file.size <= 1024 * 1024) saveState();
             renderDocuments();
-            showToast(`Drive failed; kept ${file.name} locally`);
+            showToast(`Drive upload failed: ${err && err.message ? err.message : 'check Apps Script permissions'}`);
           }
         };
         r.readAsDataURL(file);
