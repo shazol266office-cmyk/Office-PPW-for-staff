@@ -1969,7 +1969,8 @@
               }
             });
           } else {
-            showAuthMsg((data && data.error) || 'Login failed.');
+            const detail = (data && (data.error || data.message)) || 'Account not approved yet or wrong password.';
+            showAuthMsg(detail);
           }
         } catch (err) {
           showAuthMsg(err && err.message ? err.message : 'Network error. Make sure Code.gs is deployed as a New version.');
