@@ -499,6 +499,22 @@
                   <span id="woPhotoCount" class="text-xs font-semibold text-slate-500 ml-1">0 photos</span>
                 </div>
               </div>
+              <div id="woSelectedBar" class="hidden flex flex-wrap items-center justify-between gap-2 bg-brand-50 border border-brand-200 rounded-xl px-3 py-2 text-xs">
+                <div class="flex items-center gap-2">
+                  <span id="woSelectedCount" class="font-bold text-brand-900">0 selected</span>
+                  <button type="button" id="woSelectAllBtn" class="px-2 py-0.5 rounded bg-white border border-brand-200 text-brand-700 text-[11px] font-semibold hover:bg-brand-100">Select Shown</button>
+                  <button type="button" id="woClearSelectBtn" class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600 text-[11px] font-semibold hover:bg-slate-100">Clear</button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <select id="woSelectedCat" class="px-2 py-1 rounded-lg border border-brand-300 bg-white text-[11px] font-bold text-slate-800">
+                    <option value="Before">Before</option>
+                    <option value="During">During</option>
+                    <option value="After">After</option>
+                    <option value="Bid">Bid</option>
+                  </select>
+                  <button type="button" id="woApplySelectedCatBtn" class="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold">Label Selected</button>
+                </div>
+              </div>
               <div id="woPhotoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
             </div>
           </div>
@@ -873,8 +889,16 @@
                     <option value="After">After</option>
                     <option value="Bid">Bid</option>
                   </select>
+                  <button type="button" id="glApplySelectedCatBtn" class="px-2 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[10px] font-bold">Label Selected</button>
                   <button type="button" id="glApplyAllCatBtn" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">Apply to All</button>
                   <span id="glCount" class="text-[11px] font-semibold text-slate-500">0 loaded</span>
+                </div>
+              </div>
+              <div id="glSelectionBar" class="hidden flex flex-wrap items-center justify-between gap-2 mb-2 px-3 py-1.5 rounded-lg bg-brand-50 border border-brand-200 text-[11px]">
+                <span id="glSelectedCount" class="font-bold text-brand-900">0 checked</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="glSelectAllBtn" class="px-2 py-0.5 rounded bg-white border border-brand-200 text-brand-700 font-semibold">Check All</button>
+                  <button type="button" id="glClearSelectBtn" class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600 font-semibold">Uncheck All</button>
                 </div>
               </div>
               <div class="bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center min-h-[240px]">
@@ -1077,7 +1101,7 @@
 
     const STORAGE_KEY = 'preservops_state_v2';
     const PASSCODE_STORAGE_KEY = 'preservops_team_token';
-    const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwPib_b0WYmiJ4SAh9XxQuwJHvGeypLeqgAoeRHi-6fUjreQP0BnSkEusweG7eln27t5Q/exec';
+    const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzleVvB7vzQaOa3K21-KLM2XDkY6JnFfUnnJNbfZErq7ypYIKr7RzPiuhClCy8QGU-nDw/exec';
     let cloudSyncTimer = null;
 
     const DEFAULT_QC = [
@@ -1091,12 +1115,14 @@
 
     let state = { workOrders: [], selectedWoId: null };
     let woPhotosMap = {};
+    let woSelectedPhotoIds = {};
     let woActivePhotoCat = 'ALL';
     let glPhotos = [];
     let glSelectedIdx = 0;
 
     const IDB_NAME = 'preservops_db_v1';
     const IDB_STORE = 'app_state';
+    const IDB_FILE_STORE = 'file_backups';
 
     function safeIcons() {
       try { if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(); } catch (_) {}
@@ -1105,14 +1131,64 @@
     function openIdb() {
       return new Promise((resolve, reject) => {
         if (!window.indexedDB) return resolve(null);
-        const req = indexedDB.open(IDB_NAME, 1);
+        const req = indexedDB.open(IDB_NAME, 2);
         req.onupgradeneeded = () => {
           const db = req.result;
           if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+          if (!db.objectStoreNames.contains(IDB_FILE_STORE)) db.createObjectStore(IDB_FILE_STORE);
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
+    }
+
+    async function saveFileBackupToIdb(docId, record) {
+      try {
+        const db = await openIdb();
+        if (!db || !docId) return;
+        const tx = db.transaction(IDB_FILE_STORE, 'readwrite');
+        tx.objectStore(IDB_FILE_STORE).put(record, docId);
+      } catch (err) {
+        console.warn('IDB file backup warning:', err);
+      }
+    }
+
+    async function getFileBackupFromIdb(docId) {
+      try {
+        const db = await openIdb();
+        if (!db || !docId) return null;
+        return await new Promise((resolve) => {
+          const tx = db.transaction(IDB_FILE_STORE, 'readonly');
+          const req = tx.objectStore(IDB_FILE_STORE).get(docId);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function deleteFileBackupFromIdb(docId) {
+      try {
+        const db = await openIdb();
+        if (!db || !docId) return;
+        const tx = db.transaction(IDB_FILE_STORE, 'readwrite');
+        tx.objectStore(IDB_FILE_STORE).delete(docId);
+      } catch (_) {}
+    }
+
+    function buildCloudSafeSnapshot(snapshot) {
+      const workOrders = (snapshot.workOrders || []).map(wo => ({
+        ...wo,
+        documents: (wo.documents || []).map(d => {
+          const { dataUrl, ...meta } = d || {};
+          return meta;
+        })
+      }));
+      return {
+        workOrders,
+        selectedWoId: snapshot.selectedWoId || null
+      };
     }
 
     async function saveToIdb(snapshot) {
@@ -1345,11 +1421,12 @@
     async function saveToCloudNow(snapshot) {
       if (!CLOUD_SYNC_URL) return false;
       try {
+        const safeSnapshot = buildCloudSafeSnapshot(snapshot);
         const res = await fetch(CLOUD_SYNC_URL, {
           method: 'POST',
           redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ token: getTeamToken(), state: snapshot })
+          body: JSON.stringify({ token: getTeamToken(), state: safeSnapshot })
         });
         const rawText = await res.text();
         let result = null;
@@ -1723,8 +1800,21 @@
     function renderWoPhotos() {
       const wo = getSelectedWo(); if (!wo) return;
       const all = woPhotosMap[wo.id] || [];
+      if (!woSelectedPhotoIds[wo.id]) woSelectedPhotoIds[wo.id] = new Set();
+      const selectedSet = woSelectedPhotoIds[wo.id];
       const filtered = woActivePhotoCat === 'ALL' ? all : all.filter(p => p.category === woActivePhotoCat);
       document.getElementById('woPhotoCount').textContent = `${filtered.length} photo${filtered.length === 1 ? '' : 's'}`;
+
+      const selBar = document.getElementById('woSelectedBar');
+      const selCount = document.getElementById('woSelectedCount');
+      const activeSelectedCount = all.filter(p => selectedSet.has(p.id)).length;
+      if (all.length > 0) {
+        selBar.classList.remove('hidden');
+        selCount.textContent = `${activeSelectedCount} selected`;
+      } else {
+        selBar.classList.add('hidden');
+      }
+
       const grid = document.getElementById('woPhotoGrid'); grid.innerHTML = '';
       if (!filtered.length) {
         grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">No photos in this category yet.</div>`;
@@ -1732,11 +1822,17 @@
       }
       const opts = getWoStampOpts();
       filtered.forEach(photo => {
+        const isChecked = selectedSet.has(photo.id);
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col';
-        card.innerHTML = `<div class="relative bg-slate-100 cursor-pointer preview-trigger"><canvas class="w-full h-44 object-cover block"></canvas><span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-slate-900/75 text-white text-[10px] font-bold uppercase">${photo.category}</span></div><div class="p-3 space-y-2 text-xs"><div class="flex items-center justify-between gap-2"><select class="cat-sel px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold">${['Before','During','After','Bid'].map(c => `<option ${photo.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select><button class="del-photo-btn text-rose-500 hover:text-rose-700 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div><input type="text" placeholder="Optional caption..." value="${photo.caption || ''}" class="cap-inp w-full px-2 py-1 rounded-lg border border-slate-200 text-[11px]" /></div>`;
+        card.className = `bg-white rounded-2xl border overflow-hidden shadow-sm flex flex-col ${isChecked ? 'border-brand-500 ring-2 ring-brand-500/20' : 'border-slate-200'}`;
+        card.innerHTML = `<div class="relative bg-slate-100 cursor-pointer preview-trigger"><canvas class="w-full h-44 object-cover block"></canvas><span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-slate-900/75 text-white text-[10px] font-bold uppercase">${photo.category}</span><label class="absolute top-2 right-2 bg-white/95 rounded-md px-1.5 py-0.5 border border-slate-300 flex items-center gap-1 text-[10px] font-bold text-slate-700 cursor-pointer" onclick="event.stopPropagation()"><input type="checkbox" class="wo-photo-check rounded text-brand-600" ${isChecked ? 'checked' : ''} />Sel</label></div><div class="p-3 space-y-2 text-xs"><div class="flex items-center justify-between gap-2"><select class="cat-sel px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold">${['Before','During','After','Bid'].map(c => `<option ${photo.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select><button class="del-photo-btn text-rose-500 hover:text-rose-700 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div><input type="text" placeholder="Optional caption..." value="${photo.caption || ''}" class="cap-inp w-full px-2 py-1 rounded-lg border border-slate-200 text-[11px]" /></div>`;
         const cvs = card.querySelector('canvas');
         drawStampedCanvas(cvs, photo.img, buildWoStampLines(wo, photo), opts);
+        card.querySelector('.wo-photo-check').addEventListener('change', (e) => {
+          if (e.target.checked) selectedSet.add(photo.id);
+          else selectedSet.delete(photo.id);
+          renderWoPhotos();
+        });
         card.querySelector('.preview-trigger').addEventListener('click', () => {
           document.getElementById('previewModalTitle').textContent = `${wo.number} • ${photo.name}`;
           drawStampedCanvas(document.getElementById('previewModalCanvas'), photo.img, buildWoStampLines(wo, photo), opts);
@@ -1744,7 +1840,7 @@
         });
         card.querySelector('.cat-sel').addEventListener('change', (e) => { photo.category = e.target.value; renderWoPhotos(); });
         card.querySelector('.cap-inp').addEventListener('input', (e) => { photo.caption = e.target.value; drawStampedCanvas(cvs, photo.img, buildWoStampLines(wo, photo), opts); });
-        card.querySelector('.del-photo-btn').addEventListener('click', () => { woPhotosMap[wo.id] = all.filter(p => p.id !== photo.id); renderWoPhotos(); });
+        card.querySelector('.del-photo-btn').addEventListener('click', () => { selectedSet.delete(photo.id); woPhotosMap[wo.id] = all.filter(p => p.id !== photo.id); renderWoPhotos(); });
         grid.appendChild(card);
       });
       safeIcons();
@@ -1951,20 +2047,50 @@
         const dlSrc = d.downloadUrl || d.dataUrl || fileSrc;
         const row = document.createElement('div');
         row.className = 'p-3 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50 text-xs';
-        row.innerHTML = `<div><div class="font-bold text-slate-800">${d.name}</div><div class="text-[11px] text-slate-500">${d.category} • ${(d.size / 1024).toFixed(1)} KB ${d.driveId ? '• <span class="text-emerald-700 font-semibold">Google Drive</span>' : ''}</div></div><div class="flex items-center gap-1.5"><button class="prev-doc px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 font-semibold">Preview</button><a href="${dlSrc}" target="_blank" rel="noopener" download="${d.name}" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">Download</a><button class="del-doc p-1.5 text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`;
-        row.querySelector('.prev-doc').addEventListener('click', () => {
+        row.innerHTML = `<div><div class="font-bold text-slate-800">${d.name}</div><div class="text-[11px] text-slate-500">${d.category} • ${(d.size / 1024).toFixed(1)} KB ${d.driveId ? '• <span class="text-emerald-700 font-semibold">Google Drive + Backup</span>' : '• <span class="text-amber-700 font-semibold">Local Backup (Retry Ready)</span>'}</div></div><div class="flex items-center gap-1.5">${!d.driveId ? '<button class="retry-doc px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-semibold">Retry Drive</button>' : ''}<button class="prev-doc px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 font-semibold">Preview</button><a href="${dlSrc}" target="_blank" rel="noopener" download="${d.name}" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">Download</a><button class="del-doc p-1.5 text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`;
+        const retryBtn = row.querySelector('.retry-doc');
+        if (retryBtn) {
+          retryBtn.addEventListener('click', async () => {
+            const bak = d.dataUrl ? { dataUrl: d.dataUrl } : await getFileBackupFromIdb(d.id);
+            if (!bak || !bak.dataUrl) { showToast('No local backup found for retry'); return; }
+            showToast(`Retrying ${d.name}...`);
+            try {
+              const uploaded = await uploadFileToDrive(`${wo.number}_${d.name}`, d.type || 'application/octet-stream', bak.dataUrl);
+              d.driveId = uploaded.id;
+              d.backupId = uploaded.backupId || '';
+              d.viewUrl = uploaded.viewUrl;
+              d.downloadUrl = uploaded.downloadUrl;
+              d.openUrl = uploaded.openUrl;
+              delete d.dataUrl;
+              await deleteFileBackupFromIdb(d.id);
+              saveState();
+              renderDocuments();
+              showToast(`Backed up ${d.name} to Google Drive`);
+            } catch (err) {
+              showToast(`Retry failed: ${err && err.message ? err.message : 'check Drive'}`);
+            }
+          });
+        }
+        row.querySelector('.prev-doc').addEventListener('click', async () => {
+          const bak = !fileSrc ? await getFileBackupFromIdb(d.id) : null;
+          const resolvedSrc = fileSrc || (bak && bak.dataUrl) || '';
           document.getElementById('docPreviewTitle').textContent = d.name;
           const body = document.getElementById('docPreviewBody');
           body.innerHTML = d.type.startsWith('image/')
-            ? `<img src="${fileSrc}" class="max-w-full max-h-[65vh] rounded-lg" />`
+            ? `<img src="${resolvedSrc}" class="max-w-full max-h-[65vh] rounded-lg" />`
             : d.driveId
               ? `<iframe src="https://drive.google.com/file/d/${d.driveId}/preview" class="w-full h-[65vh] rounded-lg border"></iframe>`
               : d.type === 'application/pdf'
-                ? `<iframe src="${fileSrc}" class="w-full h-[65vh] rounded-lg border"></iframe>`
-                : `<a href="${d.openUrl || fileSrc}" target="_blank" rel="noopener" class="px-3 py-2 rounded-lg bg-brand-600 text-white font-semibold">Open in Google Drive</a>`;
+                ? `<iframe src="${resolvedSrc}" class="w-full h-[65vh] rounded-lg border"></iframe>`
+                : `<a href="${d.openUrl || resolvedSrc}" target="_blank" rel="noopener" class="px-3 py-2 rounded-lg bg-brand-600 text-white font-semibold">Open in Google Drive</a>`;
           document.getElementById('docPreviewModal').classList.remove('hidden');
         });
-        row.querySelector('.del-doc').addEventListener('click', () => { wo.documents = wo.documents.filter(x => x.id !== d.id); saveState(); renderDocuments(); });
+        row.querySelector('.del-doc').addEventListener('click', async () => {
+          wo.documents = wo.documents.filter(x => x.id !== d.id);
+          await deleteFileBackupFromIdb(d.id);
+          saveState();
+          renderDocuments();
+        });
         list.appendChild(row);
       });
       safeIcons();
@@ -1978,12 +2104,15 @@
         const r = new FileReader();
         r.onload = async (ev) => {
           const dataUrl = ev.target.result;
+          const docId = 'd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+          await saveFileBackupToIdb(docId, { name: file.name, type: file.type || 'application/octet-stream', dataUrl });
           showToast(`Uploading ${file.name} to Google Drive...`);
           try {
             const uploaded = await uploadFileToDrive(`${wo.number}_${file.name}`, file.type || 'application/octet-stream', dataUrl);
             wo.documents.push({
-              id: 'd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              id: docId,
               driveId: uploaded.id,
+              backupId: uploaded.backupId || '',
               name: file.name,
               size: file.size,
               type: file.type || 'application/octet-stream',
@@ -1993,25 +2122,24 @@
               downloadUrl: uploaded.downloadUrl,
               openUrl: uploaded.openUrl
             });
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+            await deleteFileBackupFromIdb(docId);
             saveToIdb(state);
             renderDocuments();
             const synced = await saveToCloudNow(state);
-            showToast(synced ? `Saved ${file.name} to Google Drive & Sheet` : `Saved ${file.name} to Drive (Sheet sync pending)`);
+            showToast(synced ? `Saved ${file.name} to Drive, Backup & Sheet` : `Saved ${file.name} to Drive (Sheet sync pending)`);
           } catch (err) {
             console.warn('Drive doc upload failed:', err);
             wo.documents.push({
-              id: 'd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              id: docId,
               name: file.name,
               size: file.size,
               type: file.type || 'application/octet-stream',
               category: cat,
-              description: desc,
-              dataUrl
+              description: desc
             });
-            if (file.size <= 1024 * 1024) saveState();
+            saveToIdb(state);
             renderDocuments();
-            showToast(`Drive upload failed: ${err && err.message ? err.message : 'check Apps Script permissions'}`);
+            showToast(`Saved ${file.name} to local backup (click Retry Drive)`);
           }
         };
         r.readAsDataURL(file);
@@ -2057,6 +2185,14 @@
     function renderGlobalStamper() {
       document.getElementById('glCount').textContent = `${glPhotos.length} loaded`;
       const cvs = document.getElementById('glPreviewCanvas'), thumbs = document.getElementById('glThumbs'); thumbs.innerHTML = '';
+      const selBar = document.getElementById('glSelectionBar');
+      const checkedCount = glPhotos.filter(p => p.selected).length;
+      if (glPhotos.length > 0) {
+        selBar.classList.remove('hidden');
+        document.getElementById('glSelectedCount').textContent = `${checkedCount} checked`;
+      } else {
+        selBar.classList.add('hidden');
+      }
       if (!glPhotos.length) {
         const ctx = cvs.getContext('2d');
         cvs.width = 640; cvs.height = 240;
@@ -2077,12 +2213,20 @@
       drawStampedCanvas(cvs, cur.img, lines, { pos: document.getElementById('glPos').value, color: document.getElementById('glColor').value, fontSizePct: 2.8, opacity: 70 });
       glPhotos.forEach((p, idx) => {
         const cat = p.category || 'Before';
+        const wrap = document.createElement('div');
+        wrap.className = `inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[11px] font-semibold flex-shrink-0 ${idx === glSelectedIdx ? 'bg-brand-600 text-white border-brand-600' : 'bg-slate-50 text-slate-700 border-slate-200'}`;
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = !!p.selected;
+        chk.className = 'rounded text-brand-600 cursor-pointer';
+        chk.addEventListener('change', (e) => { e.stopPropagation(); p.selected = chk.checked; renderGlobalStamper(); });
         const t = document.createElement('button');
         t.type = 'button';
-        t.className = `px-2.5 py-1 rounded-lg border text-[11px] font-semibold flex-shrink-0 ${idx === glSelectedIdx ? 'bg-brand-600 text-white border-brand-600' : 'bg-slate-50 text-slate-700 border-slate-200'}`;
         t.textContent = `[${cat}] ${p.name}`;
         t.addEventListener('click', () => { glSelectedIdx = idx; renderGlobalStamper(); });
-        thumbs.appendChild(t);
+        wrap.appendChild(chk);
+        wrap.appendChild(t);
+        thumbs.appendChild(wrap);
       });
     }
 
@@ -2488,14 +2632,30 @@
         renderWoPhotos();
         showToast(`Labeled all photos as ${targetCat}`);
       }));
-      ['woStampTag','woGlobalDateOverride','woStampDateFmt','woStampPos','woStampColor','woStampSize','woStampOpacity','woShowWo','woShowAddr','woShowCat','woShowDate'].forEach(id => document.getElementById(id).addEventListener('input', renderWoPhotos));
-      document.getElementById('woClearPhotosBtn').addEventListener('click', () => { const wo = getSelectedWo(); if (wo) { woPhotosMap[wo.id] = []; renderWoPhotos(); } });
-      document.getElementById('woExportZipBtn').addEventListener('click', async () => {
-        const wo = getSelectedWo(); const photos = wo ? (woPhotosMap[wo.id] || []) : [];
-        if (!photos.length) { showToast('Upload photos first'); return; }
-        const zip = new JSZip(), off = document.createElement('canvas'), opts = getWoStampOpts();
-        for (const p of photos) { drawStampedCanvas(off, p.img, buildWoStampLines(wo, p), opts); const blob = await new Promise(res => off.toBlob(res, 'image/jpeg', 0.92)); zip.folder(p.category).file(p.name.replace(/\.[^.]+$/, '') + '_stamped.jpg', blob); }
-        const a = document.createElement('a'); a.href = URL.createObjectURL(await zip.generateAsync({ type: 'blob' })); a.download = `${wo.number}_stamped_photos.zip`; a.click();
+      document.getElementById('woSelectAllBtn').addEventListener('click', () => {
+        const wo = getSelectedWo(); if (!wo) return;
+        const all = woPhotosMap[wo.id] || [];
+        const filtered = woActivePhotoCat === 'ALL' ? all : all.filter(p => p.category === woActivePhotoCat);
+        const set = woSelectedPhotoIds[wo.id] || new Set();
+        filtered.forEach(p => set.add(p.id));
+        woSelectedPhotoIds[wo.id] = set;
+        renderWoPhotos();
+      });
+      document.getElementById('woClearSelectBtn').addEventListener('click', () => {
+        const wo = getSelectedWo(); if (!wo) return;
+        woSelectedPhotoIds[wo.id] = new Set();
+        renderWoPhotos();
+      });
+      document.getElementById('woApplySelectedCatBtn').addEventListener('click', () => {
+        const wo = getSelectedWo(); if (!wo) return;
+        const all = woPhotosMap[wo.id] || [];
+        const set = woSelectedPhotoIds[wo.id] || new Set();
+        const targetCat = document.getElementById('woSelectedCat').value;
+        let count = 0;
+        all.forEach(p => { if (set.has(p.id)) { p.category = targetCat; count++; } });
+        if (!count) { showToast('Select one or more photos first'); return; }
+        renderWoPhotos();
+        showToast(`Labeled ${count} selected photo${count === 1 ? '' : 's'} as ${targetCat}`);
       });
 
       document.getElementById('woBidStatusSelect').addEventListener('change', (e) => { const wo = getSelectedWo(); if (wo) { wo.bidStatus = e.target.value; saveState(); } });
@@ -2567,26 +2727,26 @@
       const docDrop = document.getElementById('docDropzone'), docInp = document.getElementById('docInput');
       docDrop.addEventListener('click', () => docInp.click()); docInp.addEventListener('change', (e) => handleDocFiles(e.target.files));
       docDrop.addEventListener('dragover', (e) => { e.preventDefault(); }); docDrop.addEventListener('drop', (e) => { e.preventDefault(); handleDocFiles(e.dataTransfer.files); });
-
-      document.getElementById('addNoteBtn').addEventListener('click', () => {
-        const wo = getSelectedWo(), text = document.getElementById('noteBody').value.trim(); if (!wo || !text) return;
-        if (!wo.notes) wo.notes = [];
-        wo.notes.unshift({ id: 'n-' + Date.now(), author: document.getElementById('noteAuthor').value.trim() || 'User', category: document.getElementById('noteCategory').value, text, pinned: document.getElementById('notePinned').checked, createdAt: new Date().toISOString() });
-        document.getElementById('noteBody').value = ''; document.getElementById('notePinned').checked = false; saveState(); renderNotes();
+      document.getElementById('glApplySelectedCatBtn').addEventListener('click', () => {
+        if (!glPhotos.length) { showToast('Upload photos first'); return; }
+        const cat = document.getElementById('glSelectedCat').value;
+        const checked = glPhotos.filter(p => p.selected);
+        if (checked.length) {
+          checked.forEach(p => { p.category = cat; });
+          renderGlobalStamper();
+          showToast(`Labeled ${checked.length} selected photo${checked.length === 1 ? '' : 's'} as ${cat}`);
+        } else {
+          glPhotos[glSelectedIdx].category = cat;
+          renderGlobalStamper();
+          showToast(`Labeled active photo as ${cat}`);
+        }
       });
-      document.getElementById('noteSearch').addEventListener('input', renderNotes); document.getElementById('noteFilterCat').addEventListener('change', renderNotes);
-      document.getElementById('qcProcessorNotes').addEventListener('input', (e) => { const wo = getSelectedWo(); if (wo) { wo.qcNotes = e.target.value; saveState(); } });
-
-      document.getElementById('closePreviewModal').addEventListener('click', () => document.getElementById('photoPreviewModal').classList.add('hidden'));
-      document.getElementById('closeDocPreviewModal').addEventListener('click', () => document.getElementById('docPreviewModal').classList.add('hidden'));
-
-      const glDrop = document.getElementById('glDropzone'), glInp = document.getElementById('glInput');
-      glDrop.addEventListener('click', () => glInp.click()); glInp.addEventListener('change', (e) => handleGlobalFiles(e.target.files));
-      glDrop.addEventListener('dragover', (e) => { e.preventDefault(); }); glDrop.addEventListener('drop', (e) => { e.preventDefault(); handleGlobalFiles(e.dataTransfer.files); });
-      ['glWo','glAddr','glTag','glDateOverride','glDateFmt','glPos','glColor'].forEach(id => document.getElementById(id).addEventListener('input', renderGlobalStamper));
-      document.getElementById('glSelectedCat').addEventListener('change', (e) => {
-        if (!glPhotos.length) return;
-        glPhotos[glSelectedIdx].category = e.target.value;
+      document.getElementById('glSelectAllBtn').addEventListener('click', () => {
+        glPhotos.forEach(p => { p.selected = true; });
+        renderGlobalStamper();
+      });
+      document.getElementById('glClearSelectBtn').addEventListener('click', () => {
+        glPhotos.forEach(p => { p.selected = false; });
         renderGlobalStamper();
       });
       document.getElementById('glApplyAllCatBtn').addEventListener('click', () => {
