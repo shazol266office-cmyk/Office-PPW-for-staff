@@ -971,7 +971,7 @@
 
     const STORAGE_KEY = 'preservops_state_v2';
     const PASSCODE_STORAGE_KEY = 'preservops_team_token';
-    const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbz5AFqkpNcWb9Dgmi8sRRMbFLwePx6BlSaDALW1HlwumWmSddUBCLjfbeoW3NjRjeaMUw/exec';
+    const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbw6RMopq_SXfFdkVad-q_3umxaF3K5RPEdJ7oeNUfyQCr91X7H4yAjVhtFKNuNxjHKq/exec';
     let cloudSyncTimer = null;
 
     const DEFAULT_QC = [
@@ -1162,6 +1162,25 @@
         setSyncLabel('Offline', false);
       }
       return null;
+    }
+
+    async function uploadFileToDrive(name, mimeType, dataUrl) {
+      const res = await fetch(CLOUD_SYNC_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'upload_file',
+          token: getTeamToken(),
+          name,
+          mimeType,
+          dataUrl
+        })
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json || !json.ok) {
+        throw new Error((json && json.error) || 'Drive upload failed');
+      }
+      return json;
     }
 
     function scheduleCloudSave(snapshot) {
@@ -1665,13 +1684,21 @@
       const list = document.getElementById('docList'); list.innerHTML = '';
       if (!wo.documents.length) { list.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No documents uploaded yet.</div>`; return; }
       wo.documents.forEach(d => {
+        const fileSrc = d.viewUrl || d.openUrl || d.dataUrl || '';
+        const dlSrc = d.downloadUrl || d.dataUrl || fileSrc;
         const row = document.createElement('div');
         row.className = 'p-3 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50 text-xs';
-        row.innerHTML = `<div><div class="font-bold text-slate-800">${d.name}</div><div class="text-[11px] text-slate-500">${d.category} • ${(d.size / 1024).toFixed(1)} KB</div></div><div class="flex items-center gap-1.5"><button class="prev-doc px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 font-semibold">Preview</button><a href="${d.dataUrl}" download="${d.name}" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">Download</a><button class="del-doc p-1.5 text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`;
+        row.innerHTML = `<div><div class="font-bold text-slate-800">${d.name}</div><div class="text-[11px] text-slate-500">${d.category} • ${(d.size / 1024).toFixed(1)} KB ${d.driveId ? '• <span class="text-emerald-700 font-semibold">Google Drive</span>' : ''}</div></div><div class="flex items-center gap-1.5"><button class="prev-doc px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 font-semibold">Preview</button><a href="${dlSrc}" target="_blank" rel="noopener" download="${d.name}" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">Download</a><button class="del-doc p-1.5 text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`;
         row.querySelector('.prev-doc').addEventListener('click', () => {
           document.getElementById('docPreviewTitle').textContent = d.name;
           const body = document.getElementById('docPreviewBody');
-          body.innerHTML = d.type.startsWith('image/') ? `<img src="${d.dataUrl}" class="max-w-full max-h-[65vh] rounded-lg" />` : d.type === 'application/pdf' ? `<iframe src="${d.dataUrl}" class="w-full h-[65vh] rounded-lg border"></iframe>` : `<p>Preview not available.</p>`;
+          body.innerHTML = d.type.startsWith('image/')
+            ? `<img src="${fileSrc}" class="max-w-full max-h-[65vh] rounded-lg" />`
+            : d.driveId
+              ? `<iframe src="https://drive.google.com/file/d/${d.driveId}/preview" class="w-full h-[65vh] rounded-lg border"></iframe>`
+              : d.type === 'application/pdf'
+                ? `<iframe src="${fileSrc}" class="w-full h-[65vh] rounded-lg border"></iframe>`
+                : `<a href="${d.openUrl || fileSrc}" target="_blank" rel="noopener" class="px-3 py-2 rounded-lg bg-brand-600 text-white font-semibold">Open in Google Drive</a>`;
           document.getElementById('docPreviewModal').classList.remove('hidden');
         });
         row.querySelector('.del-doc').addEventListener('click', () => { wo.documents = wo.documents.filter(x => x.id !== d.id); saveState(); renderDocuments(); });
@@ -1686,10 +1713,41 @@
       const cat = document.getElementById('docCategory').value, desc = document.getElementById('docDescription').value.trim();
       Array.from(files).forEach(file => {
         const r = new FileReader();
-        r.onload = (ev) => {
-          wo.documents.push({ id: 'd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name: file.name, size: file.size, type: file.type || 'application/octet-stream', category: cat, description: desc, dataUrl: ev.target.result });
-          if (file.size <= 1024 * 1024) saveState();
-          renderDocuments(); showToast(`Uploaded ${file.name}`);
+        r.onload = async (ev) => {
+          const dataUrl = ev.target.result;
+          showToast(`Uploading ${file.name} to Google Drive...`);
+          try {
+            const uploaded = await uploadFileToDrive(`${wo.number}_${file.name}`, file.type || 'application/octet-stream', dataUrl);
+            wo.documents.push({
+              id: 'd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              driveId: uploaded.id,
+              name: file.name,
+              size: file.size,
+              type: file.type || 'application/octet-stream',
+              category: cat,
+              description: desc,
+              viewUrl: uploaded.viewUrl,
+              downloadUrl: uploaded.downloadUrl,
+              openUrl: uploaded.openUrl
+            });
+            saveState();
+            renderDocuments();
+            showToast(`Saved ${file.name} to Google Drive`);
+          } catch (err) {
+            console.warn('Drive doc upload failed:', err);
+            wo.documents.push({
+              id: 'd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              name: file.name,
+              size: file.size,
+              type: file.type || 'application/octet-stream',
+              category: cat,
+              description: desc,
+              dataUrl
+            });
+            if (file.size <= 1024 * 1024) saveState();
+            renderDocuments();
+            showToast(`Drive failed; kept ${file.name} locally`);
+          }
         };
         r.readAsDataURL(file);
       });
