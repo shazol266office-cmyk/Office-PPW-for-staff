@@ -3,1604 +3,1785 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PreservOps — Property Preservation Work Order Suite</title>
+  <title>FIFOTech Preservation — Property Preservation Suite</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-    body { font-family: 'Inter', sans-serif; }
-    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
-    .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
-    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media print {
+      #sidebar, header, #authModal, .no-print { display: none !important; }
+      body, main { background: #fff !important; padding: 0 !important; }
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased h-screen flex overflow-hidden">
+<body class="bg-slate-50 text-slate-900 min-h-screen flex overflow-hidden">
 
   <!-- Toast Container -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- Auth Modal -->
-  <div id="authModal" class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
-      <div class="px-6 py-5 bg-slate-900 text-white flex items-center justify-between">
+  <div id="authModal" class="fixed inset-0 z-40 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-5 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-emerald-500 text-slate-950 font-black flex items-center justify-center text-lg">F</div>
         <div>
-          <h2 class="text-lg font-extrabold tracking-tight">PreservOps Access</h2>
-          <p class="text-xs text-slate-400">Sign in or request team approval</p>
+          <h2 class="font-bold text-lg leading-tight">FIFOTech Preservation</h2>
+          <p class="text-xs text-slate-400">Property Preservation Work Order Suite</p>
         </div>
-        <button id="closeAuthModal" class="text-slate-400 hover:text-white hidden"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
+
       <div class="p-6 space-y-4">
-        <div class="flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
-          <button id="tabSignIn" class="flex-1 py-2 rounded-lg bg-white shadow text-slate-900">Sign In</button>
-          <button id="tabSignUp" class="flex-1 py-2 rounded-lg text-slate-500">Request Signup</button>
+        <div class="flex rounded-xl bg-slate-100 p-1">
+          <button id="authTabLogin" type="button" class="flex-1 py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm">Sign In</button>
+          <button id="authTabSignup" type="button" class="flex-1 py-2 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-900">Request Signup</button>
         </div>
+
         <form id="authForm" class="space-y-3">
           <div id="authNameWrap" class="hidden">
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">Full Name</label>
-            <input id="authName" type="text" placeholder="Jane Doe" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
+            <input id="authName" type="text" placeholder="Jane Doe" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">Email</label>
-            <input id="authEmail" type="email" required placeholder="you@company.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Email</label>
+            <input id="authEmail" type="email" required placeholder="you@company.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">Password</label>
-            <input id="authPassword" type="password" required placeholder="••••••••" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+            <input id="authPassword" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
-          <div id="authMsg" class="text-xs font-semibold hidden rounded-lg p-2.5"></div>
-          <button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition">Sign In</button>
+          <div id="authError" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+          <div id="authSuccess" class="hidden text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2"></div>
+          <button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition">
+            Sign In
+          </button>
         </form>
-        <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-          <span>Have the team passcode?</span>
-          <button id="authKeyBtn" class="font-bold text-blue-600 hover:underline">Enter Key</button>
-        </div>
       </div>
     </div>
   </div>
 
-  <!-- Passcode Modal -->
-  <div id="keyModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-900">Team Sync Passcode</h3>
-        <button id="closeKeyModal" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+  <!-- Left Sidebar (Auto-hideable) -->
+  <aside id="sidebar" class="w-64 bg-slate-900 text-slate-100 flex flex-col shrink-0 transition-all duration-200 ease-in-out overflow-hidden h-screen">
+    <div class="px-4 py-4 border-b border-slate-800 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-emerald-500 text-slate-950 font-black flex items-center justify-center shrink-0">F</div>
+        <span class="font-bold text-sm truncate">FIFOTech Preservation</span>
       </div>
-      <p class="text-xs text-slate-500">Enter your team passcode to sync work orders, photos, and documents with Google Sheets &amp; Drive.</p>
-      <input id="keyInput" type="password" placeholder="e.g. PreservTeam2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-      <div class="flex justify-end gap-2">
-        <button id="cancelKeyBtn" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">Cancel</button>
-        <button id="saveKeyBtn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Save &amp; Sync</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- New Work Order Modal -->
-  <div id="newWoModal" class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
-      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-        <h3 class="text-sm font-extrabold">Create New Work Order</h3>
-        <button id="closeNewWoModal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form id="newWoForm" class="p-6 space-y-3 text-xs">
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-bold text-slate-600 mb-1">WO Number *</label>
-            <input id="newWoNum" required placeholder="WO-2026-301" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block font-bold text-slate-600 mb-1">Due Date</label>
-            <input id="newWoDue" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-        </div>
-        <div>
-          <label class="block font-bold text-slate-600 mb-1">Property Address *</label>
-          <input id="newWoAddress" required placeholder="123 Main St, Denver, CO 80202" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-bold text-slate-600 mb-1">Client</label>
-            <input id="newWoClient" placeholder="Evernest" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block font-bold text-slate-600 mb-1">WO Type</label>
-            <select id="newWoType" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-              <option>Initial Secure</option>
-              <option>Grass Cut / Lawn</option>
-              <option>Trash Out / Debris</option>
-              <option>Winterization</option>
-              <option>Roof / Tarp</option>
-              <option>Inspection</option>
-              <option>Repair / Bid</option>
-            </select>
-          </div>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" id="cancelNewWoBtn" class="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold">Create Work Order</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Sidebar -->
-  <aside class="w-60 bg-slate-900 text-slate-300 flex flex-col shrink-0">
-    <div class="px-5 py-4 border-b border-slate-800 flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center text-white font-black text-sm">P</div>
-      <div>
-        <div class="text-sm font-extrabold text-white leading-tight">PreservOps</div>
-        <div class="text-[10px] text-slate-400 font-medium">Field &amp; Office Suite</div>
-      </div>
-    </div>
-
-    <nav class="flex-1 p-3 space-y-1 text-xs font-semibold overflow-y-auto scrollbar-thin">
-      <button data-nav="dashboard" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-blue-600 text-white transition">
-        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+      <button id="sidebarCollapseBtn" type="button" title="Hide sidebar" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 shrink-0">
+        <i data-lucide="panel-left-close" class="w-4 h-4"></i>
       </button>
-      <button data-nav="workorders" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 transition">
-        <i data-lucide="clipboard-list" class="w-4 h-4"></i> Work Orders
+    </div>
+
+    <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+      <button data-nav="dashboard" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium bg-slate-800 text-white">
+        <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i> <span class="truncate">Dashboard</span>
       </button>
-      <button data-nav="stamper" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 transition">
-        <i data-lucide="camera" class="w-4 h-4"></i> Bulk Photo Stamper
+      <button data-nav="workspace" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
+        <i data-lucide="briefcase" class="w-4 h-4 shrink-0"></i> <span class="truncate">Workspace</span>
+      </button>
+      <button data-nav="bulk-stamper" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
+        <i data-lucide="images" class="w-4 h-4 shrink-0"></i> <span class="truncate">Bulk Photo Stamper</span>
+      </button>
+      <button data-nav="calendar-invoices" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
+        <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i> <span class="truncate">Invoice Report</span>
       </button>
     </nav>
 
-    <div class="p-3 border-t border-slate-800 space-y-2 text-[11px]">
-      <div class="flex items-center justify-between px-2">
-        <span id="syncStatusDot" class="flex items-center gap-1.5 text-slate-400">
-          <span class="w-2 h-2 rounded-full bg-slate-500"></span> Offline
-        </span>
-        <button id="syncNowBtn" class="text-blue-400 hover:text-blue-300 font-bold">Sync</button>
+    <div class="p-3 border-t border-slate-800 space-y-2">
+      <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+        <span id="syncStatusText" class="truncate">Local</span>
+        <button id="syncNowBtn" type="button" class="text-emerald-400 hover:text-emerald-300 font-semibold">Sync</button>
       </div>
-      <div class="flex gap-1.5">
-        <button id="sidebarKeyBtn" class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">
-          <i data-lucide="key" class="w-3.5 h-3.5"></i> Key
-        </button>
-        <button id="sidebarAuthBtn" class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">
-          <i data-lucide="user" class="w-3.5 h-3.5"></i> Sign In
+      <div class="flex items-center justify-between gap-2 bg-slate-800/80 rounded-xl px-3 py-2">
+        <div class="min-w-0">
+          <p id="userDisplayName" class="text-xs font-bold text-white truncate">User</p>
+          <p id="userDisplayEmail" class="text-[10px] text-slate-400 truncate">—</p>
+        </div>
+        <button id="logoutBtn" type="button" title="Sign Out" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-700 shrink-0">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
         </button>
       </div>
-      <div id="signedInUserLabel" class="px-2 text-[10px] text-slate-400 truncate hidden"></div>
     </div>
   </aside>
 
   <!-- Main Content -->
-  <main class="flex-1 flex flex-col min-w-0 overflow-hidden">
-    <!-- Topbar -->
-    <header class="h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between gap-4 shrink-0">
-      <h1 id="pageTitle" class="text-base font-extrabold text-slate-900 truncate">Dashboard</h1>
-      <div class="flex items-center gap-3">
-        <div class="relative hidden sm:block">
-          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-          <input id="globalSearch" type="text" placeholder="Jump to Order #..." class="pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs w-52 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
-        </div>
-        <button id="newWoTopBtn" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+  <div id="appShell" class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+    <!-- Top Bar -->
+    <header class="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="sidebarToggleBtn" type="button" title="Toggle sidebar" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 shrink-0">
+          <i data-lucide="panel-left" class="w-4 h-4"></i>
+        </button>
+        <h1 id="pageTitle" class="font-bold text-slate-900 text-base truncate">Dashboard</h1>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="newWoBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i> New Work Order
         </button>
       </div>
     </header>
 
     <!-- Scrollable Views -->
-    <div class="flex-1 overflow-y-auto p-6 scrollbar-thin">
+    <main class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
 
-      <!-- Dashboard View -->
-      <section id="view-dashboard" class="space-y-6">
-        <div id="dashStats" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 class="text-sm font-extrabold text-slate-900">Recent Work Orders</h2>
-            <button id="dashViewAllBtn" class="text-xs font-bold text-blue-600 hover:underline">View All</button>
+      <!-- DASHBOARD VIEW -->
+      <section id="view-dashboard" class="view space-y-5">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Total Work Orders</p>
+            <p id="statTotalWo" class="text-2xl font-black text-slate-900 mt-1">0</p>
           </div>
-          <div id="dashRecentList" class="divide-y divide-slate-100"></div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Open / Active</p>
+            <p id="statOpenWo" class="text-2xl font-black text-amber-600 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Completed</p>
+            <p id="statCompletedWo" class="text-2xl font-black text-emerald-600 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Invoice Total</p>
+            <p id="statInvoiceTotal" class="text-2xl font-black text-slate-900 mt-1">$0.00</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="font-bold text-sm text-slate-900">Work Orders</h2>
+            <input id="woSearchInput" type="text" placeholder="Search WO#, address, client..." class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs w-64 max-w-full focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold">
+                <tr>
+                  <th class="px-4 py-3">WO #</th>
+                  <th class="px-4 py-3">Address</th>
+                  <th class="px-4 py-3">Client</th>
+                  <th class="px-4 py-3">Due Date</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="woTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
-      <!-- Work Orders List View -->
-      <section id="view-workorders" class="hidden space-y-4">
-        <div class="flex flex-wrap items-center gap-2">
-          <input id="woFilterSearch" type="text" placeholder="Search WO#, address, client..." class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs w-64 outline-none focus:ring-2 focus:ring-blue-500" />
-          <select id="woFilterStatus" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold outline-none">
-            <option value="ALL">All Statuses</option>
-            <option>New</option>
-            <option>In Progress</option>
-            <option>Pending QC</option>
-            <option>Submitted</option>
-            <option>Completed</option>
-            <option>On Hold</option>
-          </select>
+      <!-- WORKSPACE VIEW -->
+      <section id="view-workspace" class="view hidden space-y-4">
+        <div id="workspaceEmpty" class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+          <p class="text-sm font-semibold text-slate-600">Select a work order from the Dashboard or create a new one.</p>
+          <button type="button" onclick="createNewWorkOrder()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">+ New Work Order</button>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
-              <tr>
-                <th class="px-4 py-3 font-bold">WO #</th>
-                <th class="px-4 py-3 font-bold">Address</th>
-                <th class="px-4 py-3 font-bold">Client</th>
-                <th class="px-4 py-3 font-bold">Type</th>
-                <th class="px-4 py-3 font-bold">Due</th>
-                <th class="px-4 py-3 font-bold">Status</th>
-                <th class="px-4 py-3 font-bold text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody id="woTableBody" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-      </section>
 
-      <!-- Work Order Workspace View -->
-      <section id="view-workspace" class="hidden space-y-5">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-          <div class="flex flex-wrap items-start justify-between gap-4">
-            <div class="space-y-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <button id="wsBackBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">&larr; Back</button>
-                <span id="wsWoNumber" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-extrabold"></span>
-                <span id="wsAddress" class="text-sm font-extrabold text-slate-900"></span>
-              </div>
-              <div class="flex flex-wrap items-center gap-3 text-xs">
-                <label class="flex items-center gap-1.5 text-slate-500 font-semibold">Client:
-                  <input id="wsClientEdit" class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-800 font-bold w-40 outline-none focus:ring-2 focus:ring-blue-500" />
-                </label>
-                <label class="flex items-center gap-1.5 text-slate-500 font-semibold">WO Type:
-                  <select id="wsTypeEdit" class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-800 font-bold bg-white outline-none focus:ring-2 focus:ring-blue-500">
-                    <option>Initial Secure</option>
-                    <option>Grass Cut / Lawn</option>
-                    <option>Trash Out / Debris</option>
-                    <option>Winterization</option>
-                    <option>Roof / Tarp</option>
-                    <option>Inspection</option>
-                    <option>Repair / Bid</option>
+        <div id="workspaceContent" class="hidden space-y-4">
+          <!-- WO Header Card (PPW Style) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 md:p-5 space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 id="wsWoNumber" class="text-lg font-black text-slate-900">WO-000</h2>
+                  <select id="wsStatus" class="px-2.5 py-1 rounded-full text-xs font-bold border border-slate-200 bg-slate-50">
+                    <option value="New">New</option>
+                    <option value="Assigned">Assigned</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Field Complete">Field Complete</option>
+                    <option value="Ready for QC">Ready for QC</option>
+                    <option value="Submitted">Submitted</option>
+                    <option value="Invoiced">Invoiced</option>
+                    <option value="Closed">Closed</option>
+                    <option value="Completed">Completed</option>
                   </select>
-                </label>
-                <span id="wsDueDate" class="text-slate-500 font-semibold">Due: —</span>
+                </div>
+                <p id="wsAddressPreview" class="text-xs text-slate-500 mt-0.5">—</p>
               </div>
+              <button id="deleteWoBtn" type="button" class="px-3 py-1.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold">Delete WO</button>
             </div>
-            <div class="flex items-center gap-2">
-              <select id="wsStatusSelect" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500">
-                <option>New</option>
-                <option>In Progress</option>
-                <option>Pending QC</option>
-                <option>Submitted</option>
-                <option>Completed</option>
-                <option>On Hold</option>
-              </select>
-              <button id="wsDeleteBtn" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200" title="Delete Work Order">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">WO Number</label>
+                <input id="wsInputWoNumber" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Property Address</label>
+                <input id="wsInputAddress" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Client / Servicer</label>
+                <input id="wsInputClient" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Due Date</label>
+                <input id="wsInputDueDate" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">WO Type</label>
+                <select id="wsInputWoType" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
+                  <option value="Initial Secure">Initial Secure</option>
+                  <option value="Grass Cut / Lawn">Grass Cut / Lawn</option>
+                  <option value="Winterization">Winterization</option>
+                  <option value="Debris Removal">Debris Removal</option>
+                  <option value="Bid / Repair">Bid / Repair</option>
+                  <option value="Eviction / Lockout">Eviction / Lockout</option>
+                  <option value="Inspection">Inspection</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Assigned Crew / Contractor</label>
+                <input id="wsInputContractor" type="text" placeholder="Crew name..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Lock Code / Key Code</label>
+                <input id="wsInputLockCode" type="text" placeholder="e.g. 44535 / 1234" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Loan / Ref #</label>
+                <input id="wsInputLoanNumber" type="text" placeholder="Optional" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              </div>
             </div>
           </div>
 
           <!-- Workspace Tabs -->
-          <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
-            <button data-tab="details" class="ws-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white flex items-center gap-1.5"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Details</button>
-            <button data-tab="photos" class="ws-tab px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5"><i data-lucide="camera" class="w-3.5 h-3.5"></i> Photos &amp; Stamper</button>
-            <button data-tab="bids" class="ws-tab px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5"><i data-lucide="calculator" class="w-3.5 h-3.5"></i> Bids &amp; Estimates</button>
-            <button data-tab="invoice" class="ws-tab px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5"><i data-lucide="receipt" class="w-3.5 h-3.5"></i> Client Invoice</button>
-            <button data-tab="vendor" class="ws-tab px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5"><i data-lucide="truck" class="w-3.5 h-3.5"></i> Vendor Invoice</button>
-            <button data-tab="docs" class="ws-tab px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5"><i data-lucide="folder" class="w-3.5 h-3.5"></i> Documents</button>
-            <button data-tab="notes" class="ws-tab px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5"><i data-lucide="sticky-note" class="w-3.5 h-3.5"></i> Job Notes</button>
-            <button data-tab="qc" class="ws-tab px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5"><i data-lucide="check-square" class="w-3.5 h-3.5"></i> QC Checklist</button>
-          </div>
-        </div>
-
-        <!-- Tab: Details -->
-        <div id="tab-details" class="ws-panel bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4"></div>
-
-        <!-- Tab: Photos & Stamper -->
-        <div id="tab-photos" class="ws-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <!-- Stamp Settings -->
-          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3 h-fit">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-extrabold text-slate-900">Stamp Engine Settings</h3>
-              <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">Live Preview</span>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Company / Tag Line</label>
-              <input id="woStampCompany" value="PRESERVOPS FIELD" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Global Date/Time Override (optional)</label>
-              <input id="woStampDate" type="datetime-local" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Date Stamp Format</label>
-              <select id="woStampDateFmt" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white outline-none">
-                <option value="datetime12">Date + Clock Time (12-hr)</option>
-                <option value="dateonly">Date Only</option>
-                <option value="iso">YYYY-MM-DD HH:mm</option>
-              </select>
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Position</label>
-                <select id="woStampPos" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white outline-none">
-                  <option value="br">Bottom Right</option>
-                  <option value="bl">Bottom Left</option>
-                  <option value="tr">Top Right</option>
-                  <option value="tl">Top Left</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Text Color</label>
-                <input id="woStampColor" type="color" value="#facc15" class="w-full h-8 rounded-lg border border-slate-200 cursor-pointer" />
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Font Size (%)</label>
-                <input id="woStampSize" type="range" min="1" max="5" step="0.2" value="2.2" class="w-full accent-blue-600" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">BG Opacity (%)</label>
-                <input id="woStampBg" type="range" min="0" max="100" value="65" class="w-full accent-blue-600" />
-              </div>
-            </div>
-            <div class="flex flex-wrap gap-3 text-[11px] font-semibold text-slate-600 pt-1">
-              <label class="flex items-center gap-1"><input id="woIncWo" type="checkbox" checked class="accent-blue-600" /> WO#</label>
-              <label class="flex items-center gap-1"><input id="woIncAddr" type="checkbox" checked class="accent-blue-600" /> Address</label>
-              <label class="flex items-center gap-1"><input id="woIncCat" type="checkbox" checked class="accent-blue-600" /> Category</label>
-              <label class="flex items-center gap-1"><input id="woIncDate" type="checkbox" checked class="accent-blue-600" /> Date</label>
-            </div>
-            <button id="woExportZipBtn" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
-              <i data-lucide="download" class="w-4 h-4"></i> Export Stamped ZIP
-            </button>
-            <button id="woDeleteAllPhotosBtn" class="w-full py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold flex items-center justify-center gap-1.5">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete All Photos
-            </button>
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar border-b border-slate-200 pb-2">
+            <button data-tab="bids" class="ws-tab px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white shrink-0">Bids (PPW)</button>
+            <button data-tab="invoices" class="ws-tab px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200 shrink-0">Invoices (PPW)</button>
+            <button data-tab="photos" class="ws-tab px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200 shrink-0">Photos</button>
+            <button data-tab="documents" class="ws-tab px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200 shrink-0">Documents</button>
+            <button data-tab="notes" class="ws-tab px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200 shrink-0">Job Notes</button>
           </div>
 
-          <!-- Upload & Grid -->
-          <div class="lg:col-span-8 space-y-4">
-            <label id="woPhotoDrop" class="block border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-2xl bg-white p-8 text-center cursor-pointer transition">
-              <input id="woPhotoInput" type="file" multiple accept="image/*" class="hidden" />
-              <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-2">
-                <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+          <!-- TAB: BIDS (PPW) -->
+          <div id="tab-bids" class="ws-panel bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-sm text-slate-900">PPW Bids</h3>
+                <p id="bidSummaryText" class="text-[11px] text-slate-500">Client Total: $0.00 • Est. Cost: $0.00 • Margin: $0.00</p>
               </div>
-              <div class="text-sm font-bold text-slate-800">Drop photos here or click to upload</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">Categorize into Before / During / After / Bid &bull; Auto-saved to Drive &amp; Local Backup</div>
-            </label>
+              <div class="flex items-center gap-2 no-print">
+                <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50">Print</button>
+                <button id="addBidBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ Add Bid Item</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold">
+                  <tr>
+                    <th class="px-3 py-2.5">Category</th>
+                    <th class="px-3 py-2.5">Description / Notes</th>
+                    <th class="px-3 py-2.5">UOM</th>
+                    <th class="px-3 py-2.5 w-20">Qty</th>
+                    <th class="px-3 py-2.5 w-24">Client Price</th>
+                    <th class="px-3 py-2.5 w-24">Contr. Cost</th>
+                    <th class="px-3 py-2.5 text-right">Total</th>
+                    <th class="px-3 py-2.5">Status</th>
+                    <th class="px-3 py-2.5 text-right no-print">Del</th>
+                  </tr>
+                </thead>
+                <tbody id="bidsTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
 
+          <!-- TAB: INVOICES (PPW) -->
+          <div id="tab-invoices" class="ws-panel hidden bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-sm text-slate-900">PPW Invoices</h3>
+                <p id="invoiceSummaryText" class="text-[11px] text-slate-500">Billed: $0.00 • Paid: $0.00 • Cost: $0.00 • Margin: $0.00</p>
+              </div>
+              <div class="flex items-center gap-2 no-print">
+                <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50">Print</button>
+                <button id="addInvoiceBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ Add Invoice Item</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold">
+                  <tr>
+                    <th class="px-3 py-2.5">Category</th>
+                    <th class="px-3 py-2.5">Description / Inv#</th>
+                    <th class="px-3 py-2.5">Due Date</th>
+                    <th class="px-3 py-2.5">UOM</th>
+                    <th class="px-3 py-2.5 w-20">Qty</th>
+                    <th class="px-3 py-2.5 w-24">Client Price</th>
+                    <th class="px-3 py-2.5 w-24">Contr. Cost</th>
+                    <th class="px-3 py-2.5 text-right">Total</th>
+                    <th class="px-3 py-2.5">Status</th>
+                    <th class="px-3 py-2.5 text-right no-print">Del</th>
+                  </tr>
+                </thead>
+                <tbody id="invoicesTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TAB: PHOTOS (PERSISTENT AFTER REFRESH + BULK LABEL + ZIP) -->
+          <div id="tab-photos" class="ws-panel hidden bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap gap-1.5 text-xs font-bold">
-                <button data-cat="All" class="wo-cat-btn px-3 py-1.5 rounded-xl bg-slate-900 text-white">All</button>
-                <button data-cat="Before" class="wo-cat-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600">Before</button>
-                <button data-cat="During" class="wo-cat-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600">During</button>
-                <button data-cat="After" class="wo-cat-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600">After</button>
-                <button data-cat="Bid" class="wo-cat-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600">Bid</button>
+              <div>
+                <h3 class="font-bold text-sm text-slate-900">Work Order Photos</h3>
+                <p id="photoSummaryText" class="text-[11px] text-slate-500">0 photo(s) • Persists across refresh via IndexedDB, thumbnail backup & Drive</p>
               </div>
-              <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-                <span>Label All:</span>
-                <button data-label-all="Before" class="wo-label-all px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 font-bold text-slate-700">Before</button>
-                <button data-label-all="During" class="wo-label-all px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 font-bold text-slate-700">During</button>
-                <button data-label-all="After" class="wo-label-all px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 font-bold text-slate-700">After</button>
-                <span id="woPhotoCount" class="ml-1 font-bold text-slate-600">0 photos</span>
+              <div class="flex flex-wrap items-center gap-2 no-print">
+                <select id="photoTagSelect" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                  <option value="Before">Before</option>
+                  <option value="During">During</option>
+                  <option value="After">After</option>
+                  <option value="Bid">Bid</option>
+                </select>
+                <label class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+                  Upload Photos
+                  <input id="woPhotoUploadInput" type="file" accept="image/jpeg,image/png,image/*" multiple class="hidden" />
+                </label>
               </div>
             </div>
 
-            <!-- Selected Photos Action Bar -->
-            <div id="woPhotoSelBar" class="hidden flex-wrap items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2 text-xs">
-              <div class="flex items-center gap-2 font-bold text-blue-800">
-                <span id="woSelCount">0 selected</span>
-                <button id="woClearSelBtn" class="underline text-blue-600 font-semibold">Clear</button>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-y border-slate-100 py-2.5 no-print">
+              <div class="flex flex-wrap items-center gap-1.5" id="photoFilterBar">
+                <button type="button" data-photo-filter="ALL" class="photo-filter-btn px-3 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white">All</button>
+                <button type="button" data-photo-filter="Before" class="photo-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Before</button>
+                <button type="button" data-photo-filter="During" class="photo-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">During</button>
+                <button type="button" data-photo-filter="After" class="photo-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">After</button>
+                <button type="button" data-photo-filter="Bid" class="photo-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Bid</button>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-[11px] font-semibold text-blue-700">Label Selected:</span>
-                <button data-sel-cat="Before" class="wo-sel-cat px-2 py-1 rounded-lg bg-white border border-blue-200 font-bold text-slate-700 hover:bg-blue-100">Before</button>
-                <button data-sel-cat="During" class="wo-sel-cat px-2 py-1 rounded-lg bg-white border border-blue-200 font-bold text-slate-700 hover:bg-blue-100">During</button>
-                <button data-sel-cat="After" class="wo-sel-cat px-2 py-1 rounded-lg bg-white border border-blue-200 font-bold text-slate-700 hover:bg-blue-100">After</button>
-                <button data-sel-cat="Bid" class="wo-sel-cat px-2 py-1 rounded-lg bg-white border border-blue-200 font-bold text-slate-700 hover:bg-blue-100">Bid</button>
-                <button id="woDownloadSelBtn" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center gap-1">
-                  <i data-lucide="download" class="w-3 h-3"></i> Download Selected
-                </button>
-                <button id="woDeleteSelBtn" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold flex items-center gap-1">
-                  <i data-lucide="trash-2" class="w-3 h-3"></i> Delete Selected
-                </button>
+                <span class="text-[11px] text-slate-500 mr-1">Label Selected:</span>
+                <button type="button" onclick="labelSelectedPhotos('Before')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Before</button>
+                <button type="button" onclick="labelSelectedPhotos('During')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">During</button>
+                <button type="button" onclick="labelSelectedPhotos('After')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">After</button>
+                <button type="button" onclick="labelSelectedPhotos('Bid')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Bid</button>
+                <button id="downloadSelectedPhotosBtn" type="button" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Download Selected</button>
+                <button id="deleteSelectedPhotosBtn" type="button" class="px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">Delete Selected</button>
+                <button id="deleteAllPhotosBtn" type="button" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Delete All</button>
               </div>
             </div>
 
-            <div id="woPhotoGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+            <div id="woPhotosGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
           </div>
-        </div>
 
-        <!-- Tab: Bids -->
-        <div id="tab-bids" class="ws-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4"></div>
-
-        <!-- Tab: Client Invoice -->
-        <div id="tab-invoice" class="ws-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4"></div>
-
-        <!-- Tab: Vendor Invoice -->
-        <div id="tab-vendor" class="ws-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4"></div>
-
-        <!-- Tab: Documents -->
-        <div id="tab-docs" class="ws-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 class="text-sm font-extrabold text-slate-900">Work Order Documents</h3>
-              <p class="text-[11px] text-slate-500">PDFs, images, quotes, and client instructions synced to Google Drive.</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <select id="docCategorySelect" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold outline-none">
-                <option>Client Instructions</option>
-                <option>Quote / Bid</option>
-                <option>Invoice</option>
-                <option>Permit / Lien</option>
-                <option>Other</option>
-              </select>
-              <label class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer flex items-center gap-1.5">
-                <input id="docFileInput" type="file" multiple class="hidden" />
-                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload Document
+          <!-- TAB: DOCUMENTS (PDF, PNG, JPG + DRIVE SYNC) -->
+          <div id="tab-documents" class="ws-panel hidden bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-sm text-slate-900">Documents</h3>
+                <p class="text-[11px] text-slate-500">Accepted formats: PDF, PNG, JPG/JPEG (syncs to Google Drive with local backup)</p>
+              </div>
+              <label class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+                Upload PDF / PNG / JPG
+                <input id="docUploadInput" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" multiple class="hidden" />
               </label>
             </div>
+            <div id="documentsList" class="divide-y divide-slate-100"></div>
           </div>
-          <div id="docList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
-        </div>
 
-        <!-- Tab: Notes -->
-        <div id="tab-notes" class="ws-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-            <input id="noteAuthor" placeholder="Author (optional)" class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none" />
-            <select id="noteCategory" class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white outline-none">
-              <option>General</option>
-              <option>Field Update</option>
-              <option>Client Comm</option>
-              <option>Vendor Comm</option>
-              <option>QC Issue</option>
-            </select>
-            <input id="noteSearch" placeholder="Search notes..." class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none" />
-            <select id="noteFilterCat" class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white outline-none">
-              <option value="ALL">All Categories</option>
-              <option>General</option>
-              <option>Field Update</option>
-              <option>Client Comm</option>
-              <option>Vendor Comm</option>
-              <option>QC Issue</option>
-            </select>
+          <!-- TAB: NOTES -->
+          <div id="tab-notes" class="ws-panel hidden bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <h3 class="font-bold text-sm text-slate-900">Job Notes</h3>
+            <textarea id="wsNotesInput" rows="8" placeholder="Write field notes, access codes, or client updates..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
           </div>
-          <div class="flex gap-2">
-            <textarea id="noteText" rows="2" placeholder="Write a job note..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-            <button id="addNoteBtn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold self-end">Add Note</button>
-          </div>
-          <div id="notesList" class="space-y-2.5"></div>
         </div>
-
-        <!-- Tab: QC Checklist -->
-        <div id="tab-qc" class="ws-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4"></div>
       </section>
 
-      <!-- Standalone Bulk Photo Stamper View -->
-      <section id="view-stamper" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3 h-fit">
-          <h3 class="text-sm font-extrabold text-slate-900">Bulk Photo Stamper</h3>
+      <!-- BULK PHOTO STAMPER VIEW -->
+      <section id="view-bulk-stamper" class="view hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">WO# Label</label>
-            <input id="bulkWoLabel" placeholder="WO-2026-001" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs outline-none" />
+            <h2 class="font-bold text-base text-slate-900">Bulk Photo Stamper</h2>
+            <p class="text-xs text-slate-500">Stamp date, address, and custom text onto multiple photos and download as a ZIP.</p>
           </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">Address Label</label>
-            <input id="bulkAddrLabel" placeholder="123 Main St" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs outline-none" />
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <input id="stampAddress" type="text" placeholder="Property Address" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+            <input id="stampDate" type="text" placeholder="Date / Time" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+            <input id="stampLabel" type="text" placeholder="Label (e.g. BEFORE / AFTER)" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
           </div>
-          <button id="bulkExportBtn" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
-            <i data-lucide="download" class="w-4 h-4"></i> Export All Stamped ZIP
-          </button>
-          <button id="bulkDeleteAllBtn" class="w-full py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold flex items-center justify-center gap-1.5">
-            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete All Photos
-          </button>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer hover:bg-slate-800">
+              Select Photos
+              <input id="stampFileInput" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+            <button id="stampZipBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 disabled:opacity-50" disabled>Download Stamped ZIP</button>
+            <span id="stampCountText" class="text-xs text-slate-500">0 photos loaded</span>
+          </div>
+          <div id="stampPreviewGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2"></div>
         </div>
-        <div class="lg:col-span-8 space-y-4">
-          <label class="block border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-2xl bg-white p-8 text-center cursor-pointer transition">
-            <input id="bulkPhotoInput" type="file" multiple accept="image/*" class="hidden" />
-            <div class="text-sm font-bold text-slate-800">Drop batch photos here or click to upload</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Select multiple photos to label, download, or delete in bulk.</div>
-          </label>
-          <div id="bulkSelBar" class="hidden flex-wrap items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2 text-xs">
-            <span id="bulkSelCount" class="font-bold text-blue-800">0 selected</span>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button data-bulk-cat="Before" class="bulk-sel-cat px-2 py-1 rounded-lg bg-white border border-blue-200 font-bold text-slate-700">Before</button>
-              <button data-bulk-cat="During" class="bulk-sel-cat px-2 py-1 rounded-lg bg-white border border-blue-200 font-bold text-slate-700">During</button>
-              <button data-bulk-cat="After" class="bulk-sel-cat px-2 py-1 rounded-lg bg-white border border-blue-200 font-bold text-slate-700">After</button>
-              <button data-bulk-cat="Bid" class="bulk-sel-cat px-2 py-1 rounded-lg bg-white border border-blue-200 font-bold text-slate-700">Bid</button>
-              <button id="bulkDownloadSelBtn" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-bold">Download Selected</button>
-              <button id="bulkDeleteSelBtn" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold">Delete Selected</button>
+      </section>
+
+      <!-- INVOICE REPORT VIEW -->
+      <section id="view-calendar-invoices" class="view hidden space-y-4">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Total Billed</p>
+            <p id="invReportTotalBilled" class="text-xl font-black text-slate-900 mt-1">$0.00</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Total Paid</p>
+            <p id="invReportTotalPaid" class="text-xl font-black text-emerald-600 mt-1">$0.00</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Outstanding</p>
+            <p id="invReportOutstanding" class="text-xl font-black text-amber-600 mt-1">$0.00</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Line Items</p>
+            <p id="invReportCount" class="text-xl font-black text-slate-900 mt-1">0</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="font-bold text-sm text-slate-900">Invoice Report (All Work Orders)</h2>
+            <div class="flex flex-wrap items-center gap-2 no-print">
+              <div class="flex items-center gap-1.5 text-xs">
+                <label for="calInvDateFrom" class="font-semibold text-slate-500">From</label>
+                <input id="calInvDateFrom" type="date" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs" />
+              </div>
+              <div class="flex items-center gap-1.5 text-xs">
+                <label for="calInvDateTo" class="font-semibold text-slate-500">To</label>
+                <input id="calInvDateTo" type="date" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs" />
+              </div>
+              <button id="calInvClearDatesBtn" type="button" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">Clear</button>
+              <select id="calInvStatusFilter" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold">
+                <option value="ALL">All Statuses</option>
+                <option value="Draft">Draft</option>
+                <option value="Ready to Bill">Ready to Bill</option>
+                <option value="Submitted">Submitted</option>
+                <option value="Paid">Paid</option>
+                <option value="Hold">Hold</option>
+              </select>
+              <button id="calInvExportCsvBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Export CSV</button>
             </div>
           </div>
-          <div id="bulkPhotoGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold">
+                <tr>
+                  <th class="px-4 py-3">Work Order</th>
+                  <th class="px-4 py-3">Address</th>
+                  <th class="px-4 py-3">Due Date</th>
+                  <th class="px-4 py-3">Item</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3 text-right">Amount</th>
+                  <th class="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="calInvTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
-    </div>
-  </main>
+    </main>
+  </div>
 
   <script>
-    /* =====================================================================
-     * 1. Configuration & Persistent State
-     * ===================================================================== */
     const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbyMpxc_cGh3ReazfRXqeE-KX25Mv5WHL3vj8KgXYfbyl-5A6LsDcEVRcEJ3Xnjmj31oRA/exec';
-    const STORAGE_KEY = 'preservops_state_v2';
-    const TOKEN_KEY = 'preservops_token';
-    const USER_KEY = 'preservops_user';
-    const IDB_NAME = 'PreservOpsFileCache';
-    const IDB_STORE = 'files';
+    const STORAGE_KEY = 'preservops_state_v1';
+    const AUTH_KEY = 'preservops_auth_v1';
 
-    const DEFAULT_QC = [
-      'Before photos taken from all required angles',
-      'During / in-progress photos documented',
-      'After photos clear and well-lit',
-      'Lockbox / securing verified',
-      'Debris / hazard items removed or bid submitted',
-      'Client instructions reviewed and met'
-    ];
+    const PPW_CATEGORIES = ['Securing', 'Lawn / Grounds', 'Winterization', 'Debris Removal', 'Repairs', 'Roof', 'Plumbing', 'Electrical', 'Mold / Bio', 'Other'];
+    const UOM_OPTIONS = ['EA', 'SF', 'LF', 'CY', 'HR', 'LS'];
+    const BID_STATUSES = ['Pending', 'Submitted', 'Approved', 'Denied'];
+    const INVOICE_STATUSES = ['Draft', 'Ready to Bill', 'Submitted', 'Paid', 'Hold'];
 
     let state = { workOrders: [], selectedWoId: null };
-    let woPhotosMap = {};       // woId -> [{ id, name, category, dataUrl, driveId, viewUrl, takenAt, selected }]
-    let woPhotoCatFilter = 'All';
-    let bulkPhotos = [];        // standalone stamper batch
-    let currentUser = null;
-    let authMode = 'signin';
-    let syncTimer = null;
+    let authSession = null;
+    let authMode = 'login';
+    let stampedFiles = [];
+    let photoFilter = 'ALL';
+    let selectedPhotoIds = new Set();
+    const photoMemoryCache = new Map();
 
-    function safeIcons() {
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        try { window.lucide.createIcons(); } catch (_) {}
-      }
+    // Core Utilities
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
-    function showToast(msg, type = 'info') {
-      const c = document.getElementById('toastContainer');
+    function fmtMoney(val) {
+      const n = Number(val) || 0;
+      return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function toast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
       const el = document.createElement('div');
-      const colors = {
-        success: 'bg-emerald-600 text-white',
-        error: 'bg-rose-600 text-white',
-        warn: 'bg-amber-500 text-white',
-        info: 'bg-slate-900 text-white'
-      };
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold ${colors[type] || colors.info}`;
-      el.textContent = msg;
-      c.appendChild(el);
-      setTimeout(() => el.remove(), 3500);
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'success'
+          ? 'bg-emerald-600 text-white'
+          : 'bg-slate-900 text-white';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg ${colors}`;
+      el.textContent = String(msg || '');
+      container.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3500);
     }
 
-    function getToken() { return localStorage.getItem(TOKEN_KEY) || ''; }
-    function setToken(t) { if (t) localStorage.setItem(TOKEN_KEY, t.trim()); else localStorage.removeItem(TOKEN_KEY); }
-
-    function setSyncStatus(mode, text) {
-      const dot = document.getElementById('syncStatusDot');
-      const color = mode === 'ok' ? 'bg-emerald-400' : mode === 'syncing' ? 'bg-amber-400' : mode === 'err' ? 'bg-rose-400' : 'bg-slate-500';
-      dot.innerHTML = `<span class="w-2 h-2 rounded-full ${color}"></span> ${text}`;
-    }
-
-    function loadLocalState() {
+    function loadLocal() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.workOrders)) state = parsed;
+          if (parsed && Array.isArray(parsed.workOrders)) {
+            state = parsed;
+          }
         }
-        const uRaw = localStorage.getItem(USER_KEY);
-        if (uRaw) currentUser = JSON.parse(uRaw);
-      } catch (_) {}
-      updateUserUi();
+      } catch (e) {
+        console.warn('loadLocal warning:', e);
+      }
     }
 
-    function saveState() {
+    function saveLocal() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (err) {
-        console.warn('localStorage save warning:', err);
+      } catch (e) {
+        console.warn('saveLocal warning:', e);
       }
-      clearTimeout(syncTimer);
-      syncTimer = setTimeout(() => { saveToCloudNow(); }, 900);
     }
 
-    function getSelectedWo() {
-      return state.workOrders.find(w => w.id === state.selectedWoId) || null;
-    }
-
-    /* =====================================================================
-     * 2. IndexedDB Local File Backup (for offline & instant refresh)
-     * ===================================================================== */
-    function openIdb() {
+    function jsonpRequest(params = {}, timeoutMs = 15000) {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open(IDB_NAME, 1);
+        const cbName = 'po_cb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        const script = document.createElement('script');
+        let timer = null;
+
+        function cleanup() {
+          if (timer) clearTimeout(timer);
+          try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = (data) => {
+          cleanup();
+          resolve(data);
+        };
+
+        script.onerror = () => {
+          cleanup();
+          reject(new Error('Network error contacting backend.'));
+        };
+
+        timer = setTimeout(() => {
+          cleanup();
+          reject(new Error('Request timed out.'));
+        }, timeoutMs);
+
+        const qs = new URLSearchParams({ ...params, callback: cbName });
+        script.src = `${CLOUD_SYNC_URL}?${qs.toString()}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    // IndexedDB helpers for durable photo/document blobs across refreshes
+    function openMediaDb() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return resolve(null);
+        const req = indexedDB.open('PreservOpsMediaDB', 1);
         req.onupgradeneeded = () => {
           const db = req.result;
-          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+          if (!db.objectStoreNames.contains('media')) {
+            db.createObjectStore('media', { keyPath: 'id' });
+          }
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
     }
 
-    async function saveFileBackupToIdb(id, dataUrl) {
+    async function putMediaBlob(id, dataUrl, mimeType, name) {
+      if (!id || !dataUrl) return;
+      photoMemoryCache.set(id, dataUrl);
       try {
-        const db = await openIdb();
-        await new Promise((res, rej) => {
-          const tx = db.transaction(IDB_STORE, 'readwrite');
-          tx.objectStore(IDB_STORE).put(dataUrl, id);
-          tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+        const db = await openMediaDb();
+        if (!db) return;
+        const tx = db.transaction('media', 'readwrite');
+        tx.objectStore('media').put({ id, dataUrl, mimeType: mimeType || 'image/jpeg', name: name || id, updatedAt: Date.now() });
+      } catch (e) {
+        console.warn('IndexedDB put warning:', e);
+      }
+    }
+
+    async function getMediaBlob(id) {
+      if (!id) return '';
+      if (photoMemoryCache.has(id)) return photoMemoryCache.get(id);
+      try {
+        const db = await openMediaDb();
+        if (!db) return '';
+        return await new Promise((resolve) => {
+          const tx = db.transaction('media', 'readonly');
+          const req = tx.objectStore('media').get(id);
+          req.onsuccess = () => {
+            const val = req.result && req.result.dataUrl ? req.result.dataUrl : '';
+            if (val) photoMemoryCache.set(id, val);
+            resolve(val);
+          };
+          req.onerror = () => resolve('');
         });
+      } catch (_) {
+        return '';
+      }
+    }
+
+    async function deleteMediaBlob(id) {
+      photoMemoryCache.delete(id);
+      try {
+        const db = await openMediaDb();
+        if (!db) return;
+        const tx = db.transaction('media', 'readwrite');
+        tx.objectStore('media').delete(id);
       } catch (_) {}
     }
 
-    async function getFileBackupFromIdb(id) {
-      try {
-        const db = await openIdb();
-        return await new Promise((res) => {
-          const tx = db.transaction(IDB_STORE, 'readonly');
-          const r = tx.objectStore(IDB_STORE).get(id);
-          r.onsuccess = () => res(r.result || null);
-          r.onerror = () => res(null);
-        });
-      } catch (_) { return null; }
-    }
-
-    async function deleteFileBackupFromIdb(id) {
-      try {
-        const db = await openIdb();
-        await new Promise((res) => {
-          const tx = db.transaction(IDB_STORE, 'readwrite');
-          tx.objectStore(IDB_STORE).delete(id);
-          tx.oncomplete = res; tx.onerror = res;
-        });
-      } catch (_) {}
-    }
-
-    /* =====================================================================
-     * 3. Cloud Sync & Drive Upload (with iframe hidden-form POST fallback)
-     * ===================================================================== */
-    function jsonpRequest(url, timeoutMs = 15000) {
-      return new Promise((resolve, reject) => {
-        const cbName = '__po_cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
-        const script = document.createElement('script');
-        let done = false;
-        const timer = setTimeout(() => {
-          if (done) return; done = true;
-          delete window[cbName]; script.remove();
-          reject(new Error('Request timed out'));
-        }, timeoutMs);
-        window[cbName] = (data) => {
-          if (done) return; done = true;
-          clearTimeout(timer); delete window[cbName]; script.remove();
-          resolve(data);
+    function createCompactThumbDataUrl(fileOrImg, maxDim = 360, quality = 0.65) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch (_) {
+            resolve('');
+          }
         };
-        const sep = url.includes('?') ? '&' : '?';
-        script.src = `${url}${sep}callback=${cbName}`;
-        script.onerror = () => {
-          if (done) return; done = true;
-          clearTimeout(timer); delete window[cbName]; script.remove();
-          reject(new Error('Network/script load error'));
-        };
-        document.body.appendChild(script);
+        img.onerror = () => resolve('');
+        img.src = typeof fileOrImg === 'string' ? fileOrImg : URL.createObjectURL(fileOrImg);
       });
     }
 
-    async function loadFromCloud() {
-      const token = getToken();
-      if (!token) { setSyncStatus('off', 'No Key'); return; }
-      setSyncStatus('syncing', 'Syncing...');
-      try {
-        let data;
-        try {
-          const res = await fetch(`${CLOUD_SYNC_URL}?token=${encodeURIComponent(token)}`);
-          data = await res.json();
-        } catch (_) {
-          data = await jsonpRequest(`${CLOUD_SYNC_URL}?token=${encodeURIComponent(token)}`);
-        }
-        if (data && data.error === 'Unauthorized') {
-          setSyncStatus('err', 'Bad Key');
-          showToast('Unauthorized — click Key and enter your team passcode.', 'error');
-          return;
-        }
-        if (data && Array.isArray(data.workOrders)) {
-          state.workOrders = data.workOrders;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          setSyncStatus('ok', 'Synced');
-          renderAll();
-        }
-      } catch (err) {
-        setSyncStatus('err', 'Sync Err');
-        console.warn('loadFromCloud error:', err);
-      }
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Failed to read file.'));
+        reader.readAsDataURL(file);
+      });
     }
 
-    async function saveToCloudNow() {
-      const token = getToken();
-      if (!token) return;
-      setSyncStatus('syncing', 'Saving...');
+    async function uploadFileToDrive(fileObj) {
+      if (!authSession || !authSession.token) return null;
+      const body = {
+        action: 'upload_file',
+        token: authSession.token,
+        name: fileObj.name,
+        mimeType: fileObj.type || 'application/octet-stream',
+        dataUrl: fileObj.dataUrl
+      };
       try {
-        const res = await fetch(CLOUD_SYNC_URL, {
+        const resp = await fetch(CLOUD_SYNC_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ token, state: { workOrders: state.workOrders, selectedWoId: state.selectedWoId } })
+          body: JSON.stringify(body)
         });
-        const data = await res.json();
-        if (data && data.ok) setSyncStatus('ok', 'Synced');
-        else setSyncStatus('err', data && data.error ? 'Save Err' : 'Err');
-      } catch (_) {
-        // Fallback for embedded iframes
-        try {
-          await submitHiddenForm({ token, state: { workOrders: state.workOrders, selectedWoId: state.selectedWoId } });
-          setSyncStatus('ok', 'Synced');
-        } catch (e2) {
-          setSyncStatus('err', 'Offline');
-        }
-      }
-    }
+        const json = await resp.json();
+        if (json && json.ok) return json;
+      } catch (_) {}
 
-    function submitHiddenForm(payloadObj) {
-      return new Promise((resolve) => {
-        const frameName = 'po_frame_' + Date.now();
+      // Fallback hidden form POST for iframe/CORS environments
+      try {
+        const iframeName = 'po_upload_frame_' + Date.now();
         const iframe = document.createElement('iframe');
-        iframe.name = frameName;
-        iframe.style.display = 'none';
+        iframe.name = iframeName;
+        iframe.className = 'hidden';
         document.body.appendChild(iframe);
 
         const form = document.createElement('form');
         form.method = 'POST';
         form.action = CLOUD_SYNC_URL;
-        form.target = frameName;
-        form.style.display = 'none';
+        form.target = iframeName;
+        form.className = 'hidden';
 
         const input = document.createElement('input');
         input.type = 'hidden';
         input.name = 'payload';
-        input.value = JSON.stringify(payloadObj);
+        input.value = JSON.stringify(body);
         form.appendChild(input);
-        document.body.appendChild(form);
 
-        let finished = false;
-        const cleanup = () => {
-          if (finished) return; finished = true;
-          setTimeout(() => { form.remove(); iframe.remove(); }, 500);
-          resolve({ ok: true, opaque: true });
-        };
-        iframe.onload = cleanup;
-        setTimeout(cleanup, 12000);
+        document.body.appendChild(form);
         form.submit();
+        setTimeout(() => {
+          form.remove();
+          iframe.remove();
+        }, 12000);
+      } catch (_) {}
+      return null;
+    }
+
+    function mergeWorkOrdersPreservingLocalMedia(cloudWos, localWos) {
+      const localMap = new Map((localWos || []).map(w => [w.id, w]));
+      return (cloudWos || []).map(cWo => {
+        const lWo = localMap.get(cWo.id);
+        if (!lWo) return cWo;
+        const localPhotos = new Map((lWo.photos || []).map(p => [p.id, p]));
+        const mergedPhotos = (cWo.photos || []).map(cp => {
+          const lp = localPhotos.get(cp.id);
+          if (!lp) return cp;
+          return {
+            ...cp,
+            thumbDataUrl: cp.thumbDataUrl || lp.thumbDataUrl || '',
+            driveId: cp.driveId || lp.driveId || '',
+            viewUrl: cp.viewUrl || lp.viewUrl || '',
+            thumbnailUrl: cp.thumbnailUrl || lp.thumbnailUrl || '',
+            openUrl: cp.openUrl || lp.openUrl || ''
+          };
+        });
+        (lWo.photos || []).forEach(lp => {
+          if (!mergedPhotos.some(mp => mp.id === lp.id)) mergedPhotos.push(lp);
+        });
+        return { ...cWo, photos: mergedPhotos };
       });
     }
 
-    async function uploadFileToDrive({ name, mimeType, dataUrl }) {
-      const token = getToken();
-      if (!token) return { ok: false, error: 'Missing passcode key' };
-      const payload = { action: 'upload_file', token, name, mimeType, dataUrl };
+    async function loadFromCloud() {
+      if (!authSession || !authSession.token) return;
+      const statusEl = document.getElementById('syncStatusText');
+      if (statusEl) statusEl.textContent = 'Syncing...';
       try {
-        const res = await fetch(CLOUD_SYNC_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (data && typeof data.ok === 'boolean') return data;
-        return { ok: false, error: 'Unexpected Drive response' };
-      } catch (fetchErr) {
-        // Embedded iframe fallback: send body via hidden form POST
-        try {
-          if (dataUrl.length < 7000) {
-            const q = `${CLOUD_SYNC_URL}?action=upload_file&token=${encodeURIComponent(token)}&name=${encodeURIComponent(name)}&mimeType=${encodeURIComponent(mimeType)}&dataUrl=${encodeURIComponent(dataUrl)}`;
-            return await jsonpRequest(q);
-          }
-          await submitHiddenForm(payload);
-          return { ok: false, error: 'Sent via iframe POST (refresh to verify in Drive)' };
-        } catch (fallbackErr) {
-          return { ok: false, error: fetchErr.message || 'Drive upload blocked' };
+        const data = await jsonpRequest({ token: authSession.token });
+        if (data && Array.isArray(data.workOrders)) {
+          const mergedWos = mergeWorkOrdersPreservingLocalMedia(data.workOrders, state.workOrders);
+          state = { workOrders: mergedWos, selectedWoId: data.selectedWoId || state.selectedWoId || null };
+          saveLocal();
+          renderAll();
+          hydrateSelectedWoPhotos();
+          if (statusEl) statusEl.textContent = 'Synced';
+        } else if (data && data.error) {
+          if (statusEl) statusEl.textContent = 'Sync err';
+          toast(data.error, 'error');
         }
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Offline';
       }
     }
 
-    /* =====================================================================
-     * 4. Navigation & Views
-     * ===================================================================== */
-    function showView(viewId) {
-      document.querySelectorAll('main section[id^="view-"]').forEach(s => s.classList.add('hidden'));
-      const target = document.getElementById('view-' + viewId);
+    async function saveToCloud() {
+      saveLocal();
+      if (!authSession || !authSession.token) return;
+      const statusEl = document.getElementById('syncStatusText');
+      if (statusEl) statusEl.textContent = 'Saving...';
+      try {
+        await fetch(CLOUD_SYNC_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: authSession.token, state })
+        });
+        if (statusEl) statusEl.textContent = 'Synced';
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Local';
+      }
+    }
+
+    function updateAuthUI() {
+      const modal = document.getElementById('authModal');
+      const sidebar = document.getElementById('sidebar');
+      const shell = document.getElementById('appShell');
+      if (authSession && authSession.user && authSession.token) {
+        modal.classList.add('hidden');
+        sidebar.classList.remove('invisible', 'pointer-events-none');
+        shell.classList.remove('invisible', 'pointer-events-none');
+        document.getElementById('userDisplayName').textContent = authSession.user.name || 'User';
+        document.getElementById('userDisplayEmail').textContent = authSession.user.email || '';
+      } else {
+        modal.classList.remove('hidden');
+        sidebar.classList.add('invisible', 'pointer-events-none');
+        shell.classList.add('invisible', 'pointer-events-none');
+      }
+    }
+
+    document.getElementById('authTabLogin').addEventListener('click', () => {
+      authMode = 'login';
+      document.getElementById('authTabLogin').className = 'flex-1 py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm';
+      document.getElementById('authTabSignup').className = 'flex-1 py-2 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-900';
+      document.getElementById('authNameWrap').classList.add('hidden');
+      document.getElementById('authSubmitBtn').textContent = 'Sign In';
+    });
+
+    document.getElementById('authTabSignup').addEventListener('click', () => {
+      authMode = 'signup';
+      document.getElementById('authTabSignup').className = 'flex-1 py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm';
+      document.getElementById('authTabLogin').className = 'flex-1 py-2 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-900';
+      document.getElementById('authNameWrap').classList.remove('hidden');
+      document.getElementById('authSubmitBtn').textContent = 'Request Signup';
+    });
+
+    document.getElementById('authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('authError');
+      const okEl = document.getElementById('authSuccess');
+      errEl.classList.add('hidden');
+      okEl.classList.add('hidden');
+
+      const email = document.getElementById('authEmail').value.trim().toLowerCase();
+      const password = document.getElementById('authPassword').value;
+      const name = document.getElementById('authName').value.trim();
+
+      const btn = document.getElementById('authSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = authMode === 'login' ? 'Signing in...' : 'Submitting...';
+
+      try {
+        const res = await jsonpRequest({ action: authMode, email, password, name });
+        if (res && res.ok) {
+          if (authMode === 'login') {
+            authSession = { user: res.user, token: res.token };
+            localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
+            updateAuthUI();
+            toast('Signed in successfully!', 'success');
+            loadFromCloud();
+          } else {
+            okEl.textContent = res.message || 'Signup request submitted.';
+            okEl.classList.remove('hidden');
+          }
+        } else {
+          errEl.textContent = (res && res.error) || 'Authentication failed.';
+          errEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        errEl.textContent = err.message || 'Connection failed.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = authMode === 'login' ? 'Sign In' : 'Request Signup';
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      authSession = null;
+      localStorage.removeItem(AUTH_KEY);
+      updateAuthUI();
+    });
+
+    document.getElementById('syncNowBtn').addEventListener('click', () => loadFromCloud());
+
+    // Sidebar Toggle (Auto-hideable)
+    function toggleSidebar() {
+      const sb = document.getElementById('sidebar');
+      if (!sb) return;
+      sb.classList.toggle('w-64');
+      sb.classList.toggle('w-0');
+    }
+    document.getElementById('sidebarToggleBtn')?.addEventListener('click', toggleSidebar);
+    document.getElementById('sidebarCollapseBtn')?.addEventListener('click', toggleSidebar);
+
+    const viewTitles = {
+      dashboard: 'Dashboard',
+      workspace: 'Workspace',
+      'bulk-stamper': 'Bulk Photo Stamper',
+      'calendar-invoices': 'Invoice Report'
+    };
+
+    function switchView(name) {
+      document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+      const target = document.getElementById('view-' + name);
       if (target) target.classList.remove('hidden');
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
-        const active = btn.dataset.nav === viewId || (viewId === 'workspace' && btn.dataset.nav === 'workorders');
-        btn.className = active
-          ? 'nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-blue-600 text-white transition'
-          : 'nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 transition';
+        if (btn.dataset.nav === name) {
+          btn.classList.add('bg-slate-800', 'text-white');
+          btn.classList.remove('text-slate-300');
+        } else {
+          btn.classList.remove('bg-slate-800', 'text-white');
+          btn.classList.add('text-slate-300');
+        }
       });
-      if (viewId === 'dashboard') { document.getElementById('pageTitle').textContent = 'Dashboard'; renderDashboard(); }
-      if (viewId === 'workorders') { document.getElementById('pageTitle').textContent = 'Work Orders'; renderWorkOrdersTable(); }
-      if (viewId === 'stamper') { document.getElementById('pageTitle').textContent = 'Bulk Photo Stamper'; renderBulkPhotos(); }
-      safeIcons();
+
+      document.getElementById('pageTitle').textContent = viewTitles[name] || 'FIFOTech Preservation';
+      if (name === 'calendar-invoices') renderInvoiceReport();
     }
 
-    function ensureSelectValue(sel, val) {
-      if (!sel) return;
-      if (![...sel.options].some(o => o.value === val)) {
-        const opt = document.createElement('option');
-        opt.value = val; opt.textContent = val;
-        sel.appendChild(opt);
-      }
-      sel.value = val;
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.dataset.nav));
+    });
+
+    // Work Order Helpers
+    function getSelectedWo() {
+      return (state.workOrders || []).find(w => w.id === state.selectedWoId) || null;
     }
+
+    function createNewWorkOrder() {
+      const id = 'wo_' + Date.now();
+      const wo = {
+        id,
+        woNumber: 'WO-' + String(Math.floor(100000 + Math.random() * 900000)),
+        address: '',
+        client: '',
+        woType: 'Initial Secure',
+        contractor: '',
+        lockCode: '',
+        loanNumber: '',
+        dueDate: new Date().toISOString().slice(0, 10),
+        status: 'New',
+        bids: [],
+        invoices: [],
+        documents: [],
+        notes: ''
+      };
+      state.workOrders.unshift(wo);
+      state.selectedWoId = id;
+      saveToCloud();
+      renderAll();
+      switchView('workspace');
+      toast('New work order created.', 'success');
+    }
+    window.createNewWorkOrder = createNewWorkOrder;
+    document.getElementById('newWoBtn').addEventListener('click', createNewWorkOrder);
 
     function openWorkOrder(id) {
       state.selectedWoId = id;
+      saveLocal();
+      renderWorkspace();
+      switchView('workspace');
+    }
+    window.openWorkOrder = openWorkOrder;
+
+    document.getElementById('deleteWoBtn').addEventListener('click', () => {
       const wo = getSelectedWo();
       if (!wo) return;
-      document.getElementById('pageTitle').textContent = `${wo.number} • Workspace`;
-      document.getElementById('wsWoNumber').textContent = wo.number;
-      document.getElementById('wsAddress').textContent = wo.address;
-      document.getElementById('wsClientEdit').value = wo.client || '';
-      ensureSelectValue(document.getElementById('wsTypeEdit'), wo.type || 'Initial Secure');
-      document.getElementById('wsDueDate').textContent = `Due: ${wo.dueDate || '—'}`;
-      document.getElementById('wsStatusSelect').value = wo.status || 'New';
-      showView('workspace');
-      renderDetails(); renderWoPhotos(); renderBids(); renderInvoice(); renderVendorInvoice(); renderDocuments(); renderNotes(); renderQc();
-      hydrateWoPhotos(wo);
-      safeIcons();
-    }
+      state.workOrders = state.workOrders.filter(w => w.id !== wo.id);
+      state.selectedWoId = state.workOrders[0]?.id || null;
+      saveToCloud();
+      renderAll();
+      switchView('dashboard');
+      toast('Work order deleted.');
+    });
 
-    function renderAll() {
-      renderDashboard();
-      renderWorkOrdersTable();
-      if (state.selectedWoId && getSelectedWo()) {
-        renderDetails(); renderWoPhotos(); renderBids(); renderInvoice(); renderVendorInvoice(); renderDocuments(); renderNotes(); renderQc();
-      }
-      safeIcons();
-    }
+    // Workspace Input Bindings
+    ['wsInputWoNumber', 'wsInputAddress', 'wsInputClient', 'wsInputDueDate', 'wsInputWoType', 'wsInputContractor', 'wsInputLockCode', 'wsInputLoanNumber', 'wsStatus', 'wsNotesInput'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        const wo = getSelectedWo();
+        if (!wo) return;
+        wo.woNumber = document.getElementById('wsInputWoNumber').value;
+        wo.address = document.getElementById('wsInputAddress').value;
+        wo.client = document.getElementById('wsInputClient').value;
+        wo.dueDate = document.getElementById('wsInputDueDate').value;
+        wo.woType = document.getElementById('wsInputWoType').value;
+        wo.contractor = document.getElementById('wsInputContractor').value;
+        wo.lockCode = document.getElementById('wsInputLockCode').value;
+        wo.loanNumber = document.getElementById('wsInputLoanNumber').value;
+        wo.status = document.getElementById('wsStatus').value;
+        wo.notes = document.getElementById('wsNotesInput').value;
+        document.getElementById('wsWoNumber').textContent = wo.woNumber || 'WO';
+        document.getElementById('wsAddressPreview').textContent = wo.address || '—';
+        saveToCloud();
+        renderDashboard();
+      });
+    });
 
-    /* =====================================================================
-     * 5. Dashboard & Work Orders Table
-     * ===================================================================== */
-    function statusBadge(s) {
-      const m = {
-        'New': 'bg-blue-50 text-blue-700',
-        'In Progress': 'bg-amber-50 text-amber-700',
-        'Pending QC': 'bg-purple-50 text-purple-700',
-        'Submitted': 'bg-indigo-50 text-indigo-700',
-        'Completed': 'bg-emerald-50 text-emerald-700',
-        'On Hold': 'bg-slate-100 text-slate-600'
-      };
-      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${m[s] || m['New']}">${s || 'New'}</span>`;
-    }
+    // Workspace Tabs
+    document.querySelectorAll('.ws-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const name = tab.dataset.tab;
+        document.querySelectorAll('.ws-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('tab-' + name)?.classList.remove('hidden');
+        document.querySelectorAll('.ws-tab').forEach(t => {
+          if (t.dataset.tab === name) {
+            t.className = 'ws-tab px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white shrink-0';
+          } else {
+            t.className = 'ws-tab px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200 shrink-0';
+          }
+        });
+      });
+    });
 
+    // Dashboard Render
     function renderDashboard() {
-      const wos = state.workOrders;
-      const stats = [
-        { label: 'Total Work Orders', val: wos.length, color: 'text-slate-900' },
-        { label: 'In Progress', val: wos.filter(w => w.status === 'In Progress').length, color: 'text-amber-600' },
-        { label: 'Pending QC', val: wos.filter(w => w.status === 'Pending QC').length, color: 'text-purple-600' },
-        { label: 'Completed', val: wos.filter(w => w.status === 'Completed').length, color: 'text-emerald-600' }
-      ];
-      document.getElementById('dashStats').innerHTML = stats.map(st => `
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
-          <div class="text-[11px] font-bold text-slate-500">${st.label}</div>
-          <div class="text-2xl font-extrabold mt-1 ${st.color}">${st.val}</div>
-        </div>
-      `).join('');
+      const q = (document.getElementById('woSearchInput').value || '').trim().toLowerCase();
+      const list = (state.workOrders || []).filter(wo => {
+        if (!q) return true;
+        return [wo.woNumber, wo.address, wo.client, wo.status].join(' ').toLowerCase().includes(q);
+      });
 
-      const list = document.getElementById('dashRecentList');
-      if (!wos.length) {
-        list.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No work orders yet. Click <strong>+ New Work Order</strong> to get started.</div>`;
-        return;
-      }
-      list.innerHTML = wos.slice(0, 8).map(w => `
-        <button data-open-wo="${w.id}" class="w-full px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50 text-left transition">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-extrabold text-blue-700">${w.number}</span>
-              <span class="text-xs font-bold text-slate-800">${w.address}</span>
-            </div>
-            <div class="text-[11px] text-slate-500 mt-0.5">${w.client || '—'} &bull; ${w.type || 'Initial Secure'} &bull; Due: ${w.dueDate || '—'}</div>
-          </div>
-          ${statusBadge(w.status)}
-        </button>
-      `).join('');
-      list.querySelectorAll('[data-open-wo]').forEach(btn => btn.addEventListener('click', () => openWorkOrder(btn.dataset.openWo)));
-    }
+      let openCount = 0;
+      let doneCount = 0;
+      let invTotal = 0;
 
-    function renderWorkOrdersTable() {
-      const q = (document.getElementById('woFilterSearch').value || '').toLowerCase();
-      const sf = document.getElementById('woFilterStatus').value || 'ALL';
-      const filtered = state.workOrders.filter(w =>
-        (sf === 'ALL' || w.status === sf) &&
-        (!q || (w.number || '').toLowerCase().includes(q) || (w.address || '').toLowerCase().includes(q) || (w.client || '').toLowerCase().includes(q))
-      );
+      (state.workOrders || []).forEach(wo => {
+        if (wo.status === 'Completed' || wo.status === 'Closed') doneCount++;
+        else openCount++;
+        (wo.invoices || []).forEach(inv => {
+          invTotal += (Number(inv.qty) || 1) * (Number(inv.unitPrice != null ? inv.unitPrice : inv.amount) || 0);
+        });
+      });
+
+      document.getElementById('statTotalWo').textContent = String((state.workOrders || []).length);
+      document.getElementById('statOpenWo').textContent = String(openCount);
+      document.getElementById('statCompletedWo').textContent = String(doneCount);
+      document.getElementById('statInvoiceTotal').textContent = fmtMoney(invTotal);
+
       const tbody = document.getElementById('woTableBody');
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">No matching work orders found.</td></tr>`;
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No work orders found.</td></tr>';
         return;
       }
-      tbody.innerHTML = filtered.map(w => `
+
+      tbody.innerHTML = list.map(wo => `
         <tr class="hover:bg-slate-50">
-          <td class="px-4 py-3 font-extrabold text-blue-700">${w.number}</td>
-          <td class="px-4 py-3 font-bold text-slate-800">${w.address}</td>
-          <td class="px-4 py-3 text-slate-600">${w.client || '—'}</td>
-          <td class="px-4 py-3 text-slate-600">${w.type || '—'}</td>
-          <td class="px-4 py-3 text-slate-500">${w.dueDate || '—'}</td>
-          <td class="px-4 py-3">${statusBadge(w.status)}</td>
-          <td class="px-4 py-3 text-right"><button data-open-wo="${w.id}" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold">Open</button></td>
+          <td class="px-4 py-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(wo.woNumber)}</td>
+          <td class="px-4 py-3 text-slate-600">${escapeHtml(wo.address || '—')}</td>
+          <td class="px-4 py-3 text-slate-600">${escapeHtml(wo.client || '—')}</td>
+          <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${escapeHtml(wo.dueDate || '—')}</td>
+          <td class="px-4 py-3 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${wo.status === 'Completed' || wo.status === 'Closed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${escapeHtml(wo.status || 'Open')}</span>
+          </td>
+          <td class="px-4 py-3 text-right whitespace-nowrap">
+            <button type="button" onclick="openWorkOrder('${escapeHtml(wo.id)}')" class="px-3 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold hover:bg-slate-700">Open</button>
+          </td>
         </tr>
       `).join('');
-      tbody.querySelectorAll('[data-open-wo]').forEach(btn => btn.addEventListener('click', () => openWorkOrder(btn.dataset.openWo)));
     }
+    document.getElementById('woSearchInput').addEventListener('input', renderDashboard);
 
-    /* =====================================================================
-     * 6. Workspace Tabs: Details, Bids, Invoices, QC
-     * ===================================================================== */
-    function renderDetails() {
-      const wo = getSelectedWo(); if (!wo) return;
-      const el = document.getElementById('tab-details');
-      el.innerHTML = `
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div><label class="block font-bold text-slate-600 mb-1">Property Address</label><input id="detAddress" value="${(wo.address || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500" /></div>
-          <div><label class="block font-bold text-slate-600 mb-1">Due Date</label><input id="detDue" type="date" value="${wo.dueDate || ''}" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500" /></div>
-          <div><label class="block font-bold text-slate-600 mb-1">Lockbox Code</label><input id="detLockbox" value="${(wo.lockbox || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none" /></div>
-          <div><label class="block font-bold text-slate-600 mb-1">Assigned Vendor</label><input id="detVendor" value="${(wo.vendor || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none" /></div>
-        </div>
-        <div class="text-xs"><label class="block font-bold text-slate-600 mb-1">Scope / Instructions</label><textarea id="detScope" rows="4" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500">${wo.scope || ''}</textarea></div>
-        <div class="flex justify-end"><button id="saveDetBtn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Save Details</button></div>
-      `;
-      document.getElementById('saveDetBtn').addEventListener('click', () => {
-        wo.address = document.getElementById('detAddress').value.trim() || wo.address;
-        wo.dueDate = document.getElementById('detDue').value;
-        wo.lockbox = document.getElementById('detLockbox').value.trim();
-        wo.vendor = document.getElementById('detVendor').value.trim();
-        wo.scope = document.getElementById('detScope').value;
-        document.getElementById('wsAddress').textContent = wo.address;
-        document.getElementById('wsDueDate').textContent = `Due: ${wo.dueDate || '—'}`;
-        saveState(); showToast('Details saved', 'success');
-      });
-    }
-
-    function renderLineItemPanel(containerId, title, propName) {
-      const wo = getSelectedWo(); if (!wo) return;
-      if (!Array.isArray(wo[propName])) wo[propName] = [];
-      const items = wo[propName];
-      const total = items.reduce((s, it) => s + (Number(it.qty || 1) * Number(it.rate || 0)), 0);
-      const el = document.getElementById(containerId);
-      el.innerHTML = `
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-extrabold text-slate-900">${title}</h3>
-          <span class="text-sm font-extrabold text-emerald-700">Total: $${total.toFixed(2)}</span>
-        </div>
-        <div class="grid grid-cols-12 gap-2 text-xs">
-          <input id="${propName}_desc" placeholder="Description" class="col-span-6 px-3 py-2 rounded-xl border border-slate-200 outline-none" />
-          <input id="${propName}_qty" type="number" value="1" min="0" step="0.5" placeholder="Qty" class="col-span-2 px-3 py-2 rounded-xl border border-slate-200 outline-none" />
-          <input id="${propName}_rate" type="number" value="0" min="0" step="0.01" placeholder="Rate" class="col-span-2 px-3 py-2 rounded-xl border border-slate-200 outline-none" />
-          <button id="${propName}_add" class="col-span-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold">Add</button>
-        </div>
-        <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs">
-          ${items.length ? items.map((it, idx) => `
-            <div class="px-4 py-2.5 flex items-center justify-between gap-2">
-              <span class="font-semibold text-slate-800 flex-1">${it.desc}</span>
-              <span class="text-slate-500">${it.qty} &times; $${Number(it.rate).toFixed(2)}</span>
-              <span class="font-bold text-slate-900 w-20 text-right">$${(it.qty * it.rate).toFixed(2)}</span>
-              <button data-del-idx="${idx}" class="text-rose-500 hover:text-rose-700 font-bold ml-2">Del</button>
-            </div>
-          `).join('') : `<div class="p-6 text-center text-slate-400">No items added yet.</div>`}
-        </div>
-      `;
-      document.getElementById(`${propName}_add`).addEventListener('click', () => {
-        const desc = document.getElementById(`${propName}_desc`).value.trim();
-        if (!desc) return;
-        items.push({ desc, qty: Number(document.getElementById(`${propName}_qty`).value || 1), rate: Number(document.getElementById(`${propName}_rate`).value || 0) });
-        saveState(); renderLineItemPanel(containerId, title, propName);
-      });
-      el.querySelectorAll('[data-del-idx]').forEach(btn => btn.addEventListener('click', () => {
-        items.splice(Number(btn.dataset.delIdx), 1); saveState(); renderLineItemPanel(containerId, title, propName);
-      }));
-    }
-
-    function renderBids() { renderLineItemPanel('tab-bids', 'Bids & Estimates', 'bids'); }
-    function renderInvoice() { renderLineItemPanel('tab-invoice', 'Client Invoice', 'invoiceItems'); }
-    function renderVendorInvoice() { renderLineItemPanel('tab-vendor', 'Vendor Invoice', 'vendorItems'); }
-
-    function renderQc() {
-      const wo = getSelectedWo(); if (!wo) return;
-      if (!Array.isArray(wo.qc)) wo.qc = DEFAULT_QC.map(text => ({ text, done: false }));
-      const el = document.getElementById('tab-qc');
-      const doneCount = wo.qc.filter(x => x.done).length;
-      el.innerHTML = `
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-extrabold text-slate-900">QC Checklist</h3>
-          <span class="text-xs font-bold text-blue-700">${doneCount} / ${wo.qc.length} Complete</span>
-        </div>
-        <div class="space-y-2 text-xs">
-          ${wo.qc.map((q, i) => `
-            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
-              <input type="checkbox" data-qc-idx="${i}" ${q.done ? 'checked' : ''} class="accent-blue-600 w-4 h-4" />
-              <span class="${q.done ? 'line-through text-slate-400' : 'text-slate-800 font-semibold'}">${q.text}</span>
-            </label>
-          `).join('')}
-        </div>
-      `;
-      el.querySelectorAll('[data-qc-idx]').forEach(cb => cb.addEventListener('change', () => {
-        wo.qc[Number(cb.dataset.qcIdx)].done = cb.checked; saveState(); renderQc();
-      }));
-    }
-
-    /* =====================================================================
-     * 7. Documents Tab (with Drive Upload & Retry)
-     * ===================================================================== */
-    function renderDocuments() {
-      const wo = getSelectedWo(); if (!wo) return;
-      if (!Array.isArray(wo.documents)) wo.documents = [];
-      const list = document.getElementById('docList');
-      if (!wo.documents.length) {
-        list.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No documents uploaded yet.</div>`;
+    // Workspace Render
+    function renderWorkspace() {
+      const wo = getSelectedWo();
+      const empty = document.getElementById('workspaceEmpty');
+      const content = document.getElementById('workspaceContent');
+      if (!wo) {
+        empty.classList.remove('hidden');
+        content.classList.add('hidden');
         return;
       }
-      list.innerHTML = '';
-      wo.documents.forEach(d => {
-        const row = document.createElement('div');
-        row.className = 'px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs bg-white hover:bg-slate-50';
-        const kb = d.size ? (d.size / 1024).toFixed(1) + ' KB' : '';
-        const statusHtml = d.driveId
-          ? `<span class="text-emerald-600 font-bold">Synced to Drive</span>`
-          : `<span class="text-amber-700 font-bold">Local Backup (Retry Ready)${d.lastError ? ' • ' + d.lastError : ''}</span>`;
-        row.innerHTML = `
-          <div class="min-w-0 flex-1">
-            <div class="font-bold text-slate-800 truncate">${d.name}</div>
-            <div class="text-[11px] text-slate-500">${d.category || 'Other'}${kb ? ' • ' + kb : ''} • ${statusHtml}</div>
-          </div>
-          <div class="flex items-center gap-1.5">
-            ${!d.driveId ? `<button class="retry-doc px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 font-bold">Retry Drive</button>` : ''}
-            <button class="prev-doc px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold">Preview</button>
-            <button class="dl-doc px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">Download</button>
-            <button class="del-doc p-1.5 rounded-lg text-rose-500 hover:bg-rose-50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+      empty.classList.add('hidden');
+      content.classList.remove('hidden');
+
+      document.getElementById('wsWoNumber').textContent = wo.woNumber || 'WO';
+      document.getElementById('wsAddressPreview').textContent = wo.address || '—';
+      document.getElementById('wsInputWoNumber').value = wo.woNumber || '';
+      document.getElementById('wsInputAddress').value = wo.address || '';
+      document.getElementById('wsInputClient').value = wo.client || '';
+      document.getElementById('wsInputDueDate').value = wo.dueDate || '';
+      document.getElementById('wsInputWoType').value = wo.woType || 'Initial Secure';
+      document.getElementById('wsInputContractor').value = wo.contractor || '';
+      document.getElementById('wsInputLockCode').value = wo.lockCode || '';
+      document.getElementById('wsInputLoanNumber').value = wo.loanNumber || '';
+      document.getElementById('wsStatus').value = wo.status || 'New';
+      document.getElementById('wsNotesInput').value = wo.notes || '';
+
+      renderBids();
+      renderInvoices();
+      renderPhotos();
+      renderDocuments();
+      hydrateSelectedWoPhotos();
+    }
+
+    // PPW BIDS
+    function renderBids() {
+      const wo = getSelectedWo();
+      const tbody = document.getElementById('bidsTableBody');
+      const summary = document.getElementById('bidSummaryText');
+      if (!wo || !tbody) return;
+      if (!Array.isArray(wo.bids)) wo.bids = [];
+
+      let clientTotal = 0;
+      let costTotal = 0;
+      wo.bids.forEach(b => {
+        const qty = Number(b.qty) || 1;
+        clientTotal += qty * (Number(b.unitPrice) || 0);
+        costTotal += qty * (Number(b.contractorCost) || 0);
+      });
+      if (summary) {
+        summary.textContent = `Client Total: ${fmtMoney(clientTotal)} • Est. Cost: ${fmtMoney(costTotal)} • Margin: ${fmtMoney(clientTotal - costTotal)}`;
+      }
+
+      if (!wo.bids.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">No bid items yet. Click "+ Add Bid Item".</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = wo.bids.map((b, i) => {
+        const qty = Number(b.qty) || 1;
+        const total = qty * (Number(b.unitPrice) || 0);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2">
+              <select onchange="updateBid(${i}, 'category', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white">
+                ${PPW_CATEGORIES.map(c => `<option value="${escapeHtml(c)}" ${b.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+              </select>
+            </td>
+            <td class="px-3 py-2">
+              <input type="text" value="${escapeHtml(b.description || '')}" onchange="updateBid(${i}, 'description', this.value)" placeholder="Scope of work..." class="w-full min-w-[160px] px-2 py-1 rounded-lg border border-slate-200 text-xs" />
+            </td>
+            <td class="px-3 py-2">
+              <select onchange="updateBid(${i}, 'uom', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white">
+                ${UOM_OPTIONS.map(u => `<option value="${u}" ${b.uom === u ? 'selected' : ''}>${u}</option>`).join('')}
+              </select>
+            </td>
+            <td class="px-3 py-2"><input type="number" step="0.01" value="${escapeHtml(b.qty ?? 1)}" onchange="updateBid(${i}, 'qty', Number(this.value))" class="w-16 px-2 py-1 rounded-lg border border-slate-200 text-xs" /></td>
+            <td class="px-3 py-2"><input type="number" step="0.01" value="${escapeHtml(b.unitPrice ?? 0)}" onchange="updateBid(${i}, 'unitPrice', Number(this.value))" class="w-20 px-2 py-1 rounded-lg border border-slate-200 text-xs" /></td>
+            <td class="px-3 py-2"><input type="number" step="0.01" value="${escapeHtml(b.contractorCost ?? 0)}" onchange="updateBid(${i}, 'contractorCost', Number(this.value))" class="w-20 px-2 py-1 rounded-lg border border-slate-200 text-xs" /></td>
+            <td class="px-3 py-2 text-right font-bold text-slate-900 whitespace-nowrap">${fmtMoney(total)}</td>
+            <td class="px-3 py-2">
+              <select onchange="updateBid(${i}, 'status', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white">
+                ${BID_STATUSES.map(s => `<option value="${s}" ${b.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </td>
+            <td class="px-3 py-2 text-right no-print"><button type="button" onclick="deleteBid(${i})" class="text-rose-500 font-bold hover:text-rose-700">✕</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.updateBid = (idx, key, val) => {
+      const wo = getSelectedWo();
+      if (!wo || !wo.bids[idx]) return;
+      wo.bids[idx][key] = val;
+      saveToCloud();
+      renderBids();
+    };
+    window.deleteBid = (idx) => {
+      const wo = getSelectedWo();
+      if (!wo) return;
+      wo.bids.splice(idx, 1);
+      saveToCloud();
+      renderBids();
+    };
+    document.getElementById('addBidBtn')?.addEventListener('click', () => {
+      const wo = getSelectedWo();
+      if (!wo) return;
+      if (!Array.isArray(wo.bids)) wo.bids = [];
+      wo.bids.push({ category: 'Securing', description: '', uom: 'EA', qty: 1, unitPrice: 0, contractorCost: 0, status: 'Pending' });
+      saveToCloud();
+      renderBids();
+    });
+
+    // PPW INVOICES
+    function renderInvoices() {
+      const wo = getSelectedWo();
+      const tbody = document.getElementById('invoicesTableBody');
+      const summary = document.getElementById('invoiceSummaryText');
+      if (!wo || !tbody) return;
+      if (!Array.isArray(wo.invoices)) wo.invoices = [];
+
+      let billed = 0;
+      let paid = 0;
+      let cost = 0;
+      wo.invoices.forEach(inv => {
+        const qty = Number(inv.qty) || 1;
+        const amt = qty * (Number(inv.unitPrice) || 0);
+        billed += amt;
+        if (inv.status === 'Paid') paid += amt;
+        cost += qty * (Number(inv.contractorCost) || 0);
+      });
+      if (summary) {
+        summary.textContent = `Billed: ${fmtMoney(billed)} • Paid: ${fmtMoney(paid)} • Cost: ${fmtMoney(cost)} • Margin: ${fmtMoney(billed - cost)}`;
+      }
+
+      if (!wo.invoices.length) {
+        tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-6 text-center text-slate-400">No invoice items yet. Click "+ Add Invoice Item".</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = wo.invoices.map((inv, i) => {
+        const qty = Number(inv.qty) || 1;
+        const total = qty * (Number(inv.unitPrice) || 0);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2">
+              <select onchange="updateInvoice(${i}, 'category', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white">
+                ${PPW_CATEGORIES.map(c => `<option value="${escapeHtml(c)}" ${inv.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+              </select>
+            </td>
+            <td class="px-3 py-2">
+              <input type="text" value="${escapeHtml(inv.description || '')}" onchange="updateInvoice(${i}, 'description', this.value)" placeholder="Description / Inv#..." class="w-full min-w-[160px] px-2 py-1 rounded-lg border border-slate-200 text-xs" />
+            </td>
+            <td class="px-3 py-2"><input type="date" value="${escapeHtml(inv.dueDate || wo.dueDate || '')}" onchange="updateInvoice(${i}, 'dueDate', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 text-xs" /></td>
+            <td class="px-3 py-2">
+              <select onchange="updateInvoice(${i}, 'uom', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white">
+                ${UOM_OPTIONS.map(u => `<option value="${u}" ${inv.uom === u ? 'selected' : ''}>${u}</option>`).join('')}
+              </select>
+            </td>
+            <td class="px-3 py-2"><input type="number" step="0.01" value="${escapeHtml(inv.qty ?? 1)}" onchange="updateInvoice(${i}, 'qty', Number(this.value))" class="w-16 px-2 py-1 rounded-lg border border-slate-200 text-xs" /></td>
+            <td class="px-3 py-2"><input type="number" step="0.01" value="${escapeHtml(inv.unitPrice ?? 0)}" onchange="updateInvoice(${i}, 'unitPrice', Number(this.value))" class="w-20 px-2 py-1 rounded-lg border border-slate-200 text-xs" /></td>
+            <td class="px-3 py-2"><input type="number" step="0.01" value="${escapeHtml(inv.contractorCost ?? 0)}" onchange="updateInvoice(${i}, 'contractorCost', Number(this.value))" class="w-20 px-2 py-1 rounded-lg border border-slate-200 text-xs" /></td>
+            <td class="px-3 py-2 text-right font-bold text-slate-900 whitespace-nowrap">${fmtMoney(total)}</td>
+            <td class="px-3 py-2">
+              <select onchange="updateInvoice(${i}, 'status', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white">
+                ${INVOICE_STATUSES.map(s => `<option value="${s}" ${inv.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </td>
+            <td class="px-3 py-2 text-right no-print"><button type="button" onclick="deleteInvoice(${i})" class="text-rose-500 font-bold hover:text-rose-700">✕</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.updateInvoice = (idx, key, val) => {
+      const wo = getSelectedWo();
+      if (!wo || !wo.invoices[idx]) return;
+      wo.invoices[idx][key] = val;
+      saveToCloud();
+      renderInvoices();
+      renderDashboard();
+    };
+    window.deleteInvoice = (idx) => {
+      const wo = getSelectedWo();
+      if (!wo) return;
+      wo.invoices.splice(idx, 1);
+      saveToCloud();
+      renderInvoices();
+      renderDashboard();
+    };
+    document.getElementById('addInvoiceBtn')?.addEventListener('click', () => {
+      const wo = getSelectedWo();
+      if (!wo) return;
+      if (!Array.isArray(wo.invoices)) wo.invoices = [];
+      wo.invoices.push({
+        category: 'Securing',
+        description: '',
+        dueDate: wo.dueDate || new Date().toISOString().slice(0, 10),
+        uom: 'EA',
+        qty: 1,
+        unitPrice: 0,
+        contractorCost: 0,
+        status: 'Draft'
+      });
+      saveToCloud();
+      renderInvoices();
+      renderDashboard();
+    });
+
+    // PHOTOS (POST-REFRESH PERSISTENT + BULK LABEL + ZIP)
+    function getPhotoPreviewCandidates(photo) {
+      const urls = [];
+      const cached = photoMemoryCache.get(photo.id);
+      if (cached) urls.push(cached);
+      if (photo.thumbDataUrl) urls.push(photo.thumbDataUrl);
+      if (photo.thumbnailUrl) urls.push(photo.thumbnailUrl);
+      if (photo.driveId) {
+        urls.push(`https://drive.google.com/thumbnail?id=${encodeURIComponent(photo.driveId)}&sz=w1600`);
+        urls.push(`https://lh3.googleusercontent.com/d/${encodeURIComponent(photo.driveId)}=w1600`);
+      }
+      if (photo.viewUrl) urls.push(photo.viewUrl);
+      return [...new Set(urls.filter(Boolean))];
+    }
+
+    async function hydrateSelectedWoPhotos() {
+      const wo = getSelectedWo();
+      if (!wo || !Array.isArray(wo.photos) || !wo.photos.length) return;
+      let changed = false;
+      for (const p of wo.photos) {
+        if (!photoMemoryCache.has(p.id)) {
+          const idbData = await getMediaBlob(p.id);
+          if (idbData) {
+            photoMemoryCache.set(p.id, idbData);
+            changed = true;
+            continue;
+          }
+        }
+        if (!p.thumbDataUrl && !photoMemoryCache.has(p.id) && p.driveId && authSession && authSession.token) {
+          try {
+            const proxyRes = await jsonpRequest({
+              action: 'get_file',
+              token: authSession.token,
+              fileId: p.driveId
+            });
+            if (proxyRes && proxyRes.ok && proxyRes.dataUrl) {
+              await putMediaBlob(p.id, proxyRes.dataUrl, proxyRes.mimeType, p.name);
+              const thumb = await createCompactThumbDataUrl(proxyRes.dataUrl, 320, 0.6);
+              if (thumb && thumb.length < 35000) p.thumbDataUrl = thumb;
+              changed = true;
+            }
+          } catch (_) {}
+        }
+      }
+      if (changed) {
+        saveLocal();
+        renderPhotos();
+      }
+    }
+
+    function renderPhotos() {
+      const wo = getSelectedWo();
+      const grid = document.getElementById('woPhotosGrid');
+      const summary = document.getElementById('photoSummaryText');
+      if (!wo || !grid) return;
+      if (!Array.isArray(wo.photos)) wo.photos = [];
+
+      const filtered = photoFilter === 'ALL'
+        ? wo.photos
+        : wo.photos.filter(p => (p.tag || 'Before') === photoFilter);
+
+      if (summary) {
+        summary.textContent = `${wo.photos.length} photo(s) total • Showing ${filtered.length} (${photoFilter})`;
+      }
+
+      if (!filtered.length) {
+        grid.innerHTML = '<div class="col-span-full py-8 text-center text-xs text-slate-400">No photos in this view yet.</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const candidates = getPhotoPreviewCandidates(p);
+        const primarySrc = candidates[0] || '';
+        const checked = selectedPhotoIds.has(p.id) ? 'checked' : '';
+        const badge = p.driveId ? 'Drive' : 'Local';
+        return `
+          <div class="group relative rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex flex-col">
+            <div class="relative aspect-square bg-slate-100 flex items-center justify-center overflow-hidden">
+              ${primarySrc
+                ? `<img src="${escapeHtml(primarySrc)}" alt="${escapeHtml(p.name || 'Photo')}" loading="lazy" data-photo-id="${escapeHtml(p.id)}" onerror="handlePhotoImgError(this)" class="w-full h-full object-cover" />`
+                : `<div class="p-3 text-center"><p class="text-xs font-bold text-slate-500">Preview unavailable</p><p class="text-[10px] text-slate-400 mt-0.5">Re-upload or sync</p></div>`
+              }
+              <input type="checkbox" ${checked} onchange="togglePhotoSelect('${escapeHtml(p.id)}', this.checked)" class="absolute top-2 left-2 w-4 h-4 rounded accent-emerald-600 cursor-pointer" />
+              <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/80 text-white">${escapeHtml(p.tag || 'Before')}</span>
+            </div>
+            <div class="px-2.5 py-2 bg-white flex items-center justify-between gap-1 text-[11px]">
+              <span class="truncate font-semibold text-slate-700">${escapeHtml(p.name || 'photo.jpg')}</span>
+              <span class="shrink-0 font-bold ${p.driveId ? 'text-emerald-600' : 'text-amber-600'}">${badge}</span>
+            </div>
           </div>
         `;
-        const retryBtn = row.querySelector('.retry-doc');
-        if (retryBtn) {
-          retryBtn.addEventListener('click', async () => {
-            const dataUrl = await getFileBackupFromIdb(d.id);
-            if (!dataUrl) { showToast('Local backup missing for this file.', 'error'); return; }
-            retryBtn.textContent = 'Uploading...';
-            const res = await uploadFileToDrive({ name: d.name, mimeType: d.type, dataUrl });
-            if (res && res.ok) {
-              d.driveId = res.id; d.viewUrl = res.viewUrl; d.downloadUrl = res.downloadUrl; d.openUrl = res.openUrl; d.lastError = '';
-              saveState(); renderDocuments(); showToast(`${d.name} uploaded to Drive!`, 'success');
-            } else {
-              d.lastError = (res && res.error) || 'Upload failed';
-              saveState(); renderDocuments(); showToast(`Drive retry failed: ${d.lastError}`, 'error');
-            }
-          });
-        }
-        row.querySelector('.prev-doc').addEventListener('click', async () => {
-          const url = d.openUrl || d.viewUrl || (await getFileBackupFromIdb(d.id));
-          if (url) window.open(url, '_blank'); else showToast('No preview available.', 'warn');
-        });
-        row.querySelector('.dl-doc').addEventListener('click', async () => {
-          const url = d.downloadUrl || (await getFileBackupFromIdb(d.id));
-          if (!url) { showToast('File not available.', 'warn'); return; }
-          const a = document.createElement('a'); a.href = url; a.download = d.name; a.target = '_blank'; a.click();
-        });
-        row.querySelector('.del-doc').addEventListener('click', async () => {
-          wo.documents = wo.documents.filter(x => x.id !== d.id);
-          await deleteFileBackupFromIdb(d.id);
-          saveState();
-          renderDocuments();
-        });
-        list.appendChild(row);
-      });
-      safeIcons();
+      }).join('');
     }
 
-    function handleDocFiles(files) {
-      const wo = getSelectedWo(); if (!wo || !files.length) return;
-      if (!Array.isArray(wo.documents)) wo.documents = [];
-      const cat = document.getElementById('docCategorySelect').value || 'Other';
-      Array.from(files).forEach(file => {
-        const reader = new FileReader();
-        reader.onload = async (ev) => {
-          const dataUrl = ev.target.result;
-          const doc = {
-            id: 'doc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            name: file.name, type: file.type || 'application/octet-stream', size: file.size, category: cat,
-            createdAt: new Date().toISOString(), driveId: '', lastError: ''
-          };
-          await saveFileBackupToIdb(doc.id, dataUrl);
-          wo.documents.unshift(doc);
-          saveState(); renderDocuments();
-          const res = await uploadFileToDrive({ name: doc.name, mimeType: doc.type, dataUrl });
-          if (res && res.ok) {
-            doc.driveId = res.id; doc.viewUrl = res.viewUrl; doc.downloadUrl = res.downloadUrl; doc.openUrl = res.openUrl; doc.lastError = '';
-            saveState(); renderDocuments(); showToast(`Uploaded ${doc.name} to Drive`, 'success');
-          } else {
-            doc.lastError = (res && res.error) || 'Upload failed';
-            saveState(); renderDocuments(); showToast(`${doc.name}: ${doc.lastError}`, 'warn');
-          }
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    /* =====================================================================
-     * 8. Job Notes Tab
-     * ===================================================================== */
-    function renderNotes() {
-      const wo = getSelectedWo(); if (!wo) return;
-      if (!Array.isArray(wo.notes)) wo.notes = [];
-      const list = document.getElementById('notesList');
-      const q = (document.getElementById('noteSearch').value || '').toLowerCase();
-      const cf = document.getElementById('noteFilterCat').value || 'ALL';
-      const filtered = wo.notes
-        .filter(n => (cf === 'ALL' || n.category === cf) && (!q || (n.text || '').toLowerCase().includes(q) || (n.author || '').toLowerCase().includes(q)))
-        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.createdAt) - new Date(a.createdAt));
-      if (!filtered.length) {
-        list.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">No job notes found.</div>`;
+    window.handlePhotoImgError = async function(imgEl) {
+      const photoId = imgEl.dataset.photoId;
+      const wo = getSelectedWo();
+      const photo = wo && (wo.photos || []).find(p => p.id === photoId);
+      if (!photo) {
+        imgEl.outerHTML = '<div class="p-3 text-center"><p class="text-xs font-bold text-slate-500">Preview unavailable</p></div>';
         return;
       }
-      list.innerHTML = '';
-      filtered.forEach(n => {
-        const card = document.createElement('div');
-        card.className = `p-3 rounded-xl border text-xs space-y-1.5 ${n.pinned ? 'bg-amber-50 border-amber-200' : 'bg-slate-50 border-slate-200'}`;
-        card.innerHTML = `<div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="font-bold text-slate-800">${n.author || 'Staff'}</span><span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-semibold text-slate-600">${n.category || 'General'}</span>${n.pinned ? '<span class="text-[10px] font-bold text-amber-700">PINNED</span>' : ''}</div><div class="flex items-center gap-2"><span class="text-[10px] text-slate-400">${n.createdAt ? new Date(n.createdAt).toLocaleString() : ''}</span><button class="pin-note text-amber-600 hover:text-amber-800 text-[10px] font-bold">${n.pinned ? 'Unpin' : 'Pin'}</button><button class="del-note text-rose-500 hover:text-rose-700 text-[10px] font-bold">Delete</button></div></div><div class="text-slate-700 whitespace-pre-wrap">${String(n.text || '').replace(/</g, '&lt;')}</div>`;
-        card.querySelector('.pin-note').addEventListener('click', () => { n.pinned = !n.pinned; saveState(); renderNotes(); });
-        card.querySelector('.del-note').addEventListener('click', () => { wo.notes = wo.notes.filter(x => x.id !== n.id); saveState(); renderNotes(); });
-        list.appendChild(card);
-      });
-    }
-
-    /* =====================================================================
-     * 9. Persistent Photos & Stamper (Work Order + Bulk)
-     * ===================================================================== */
-    async function hydrateWoPhotos(wo) {
-      if (!wo || !Array.isArray(wo.photos)) return;
-      if (!woPhotosMap[wo.id]) woPhotosMap[wo.id] = [];
-      let changed = false;
-      for (const meta of wo.photos) {
-        if (!woPhotosMap[wo.id].some(p => p.id === meta.id)) {
-          const cached = await getFileBackupFromIdb(meta.id);
-          woPhotosMap[wo.id].push({
-            ...meta,
-            dataUrl: cached || meta.viewUrl || '',
-            selected: false
-          });
-          changed = true;
-        }
+      const candidates = getPhotoPreviewCandidates(photo);
+      const nextIdx = Number(imgEl.dataset.candIdx || '0') + 1;
+      if (nextIdx < candidates.length) {
+        imgEl.dataset.candIdx = String(nextIdx);
+        imgEl.src = candidates[nextIdx];
+        return;
       }
-      if (changed) renderWoPhotos();
-    }
-
-    function getStampSettings() {
-      return {
-        company: document.getElementById('woStampCompany').value.trim(),
-        dateOverride: document.getElementById('woStampDate').value,
-        dateFmt: document.getElementById('woStampDateFmt').value,
-        pos: document.getElementById('woStampPos').value,
-        color: document.getElementById('woStampColor').value,
-        sizePct: Number(document.getElementById('woStampSize').value || 2.2),
-        bgOpacity: Number(document.getElementById('woStampBg').value || 65) / 100,
-        incWo: document.getElementById('woIncWo').checked,
-        incAddr: document.getElementById('woIncAddr').checked,
-        incCat: document.getElementById('woIncCat').checked,
-        incDate: document.getElementById('woIncDate').checked
-      };
-    }
-
-    function formatStampDate(dt, fmt) {
-      const d = dt ? new Date(dt) : new Date();
-      if (isNaN(d.getTime())) return '';
-      if (fmt === 'dateonly') return d.toLocaleDateString();
-      if (fmt === 'iso') return d.toISOString().slice(0, 16).replace('T', ' ');
-      return d.toLocaleString();
-    }
-
-    function stampPhotoToBlob(photo, woMeta, settings) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          const c = document.createElement('canvas');
-          c.width = img.width; c.height = img.height;
-          const ctx = c.getContext('2d');
-          ctx.drawImage(img, 0, 0);
-
-          const lines = [];
-          if (settings.company) lines.push(settings.company);
-          if (settings.incWo && woMeta.number) lines.push(woMeta.number);
-          if (settings.incAddr && woMeta.address) lines.push(woMeta.address);
-          if (settings.incCat && photo.category) lines.push(`[${photo.category.toUpperCase()}]`);
-          if (settings.incDate) lines.push(formatStampDate(settings.dateOverride || photo.takenAt, settings.dateFmt));
-
-          if (lines.length) {
-            const fontSize = Math.max(14, Math.round(Math.min(c.width, c.height) * (settings.sizePct / 100)));
-            ctx.font = `bold ${fontSize}px Inter, Arial, sans-serif`;
-            const pad = Math.round(fontSize * 0.5);
-            const lh = Math.round(fontSize * 1.25);
-            const maxW = Math.max(...lines.map(l => ctx.measureText(l).width));
-            const boxW = maxW + pad * 2;
-            const boxH = lines.length * lh + pad * 1.6;
-            const m = Math.round(fontSize * 0.8);
-            const x = settings.pos.includes('r') ? c.width - boxW - m : m;
-            const y = settings.pos.includes('b') ? c.height - boxH - m : m;
-            ctx.fillStyle = `rgba(15, 23, 42, ${settings.bgOpacity})`;
-            ctx.fillRect(x, y, boxW, boxH);
-            ctx.fillStyle = settings.color || '#facc15';
-            lines.forEach((line, i) => ctx.fillText(line, x + pad, y + pad + fontSize * 0.85 + i * lh));
+      if (!imgEl.dataset.proxyTried && photo.driveId && authSession && authSession.token) {
+        imgEl.dataset.proxyTried = '1';
+        try {
+          const proxyRes = await jsonpRequest({ action: 'get_file', token: authSession.token, fileId: photo.driveId });
+          if (proxyRes && proxyRes.ok && proxyRes.dataUrl) {
+            await putMediaBlob(photo.id, proxyRes.dataUrl, proxyRes.mimeType, photo.name);
+            imgEl.src = proxyRes.dataUrl;
+            return;
           }
-          c.toBlob(blob => resolve(blob), 'image/jpeg', 0.9);
-        };
-        img.onerror = () => resolve(null);
-        img.src = photo.dataUrl || photo.viewUrl;
+        } catch (_) {}
+      }
+      imgEl.outerHTML = '<div class="p-3 text-center"><p class="text-xs font-bold text-slate-500">Preview unavailable</p><p class="text-[10px] text-slate-400 mt-0.5">Re-upload or export ref</p></div>';
+    };
+
+    window.togglePhotoSelect = (id, checked) => {
+      if (checked) selectedPhotoIds.add(id);
+      else selectedPhotoIds.delete(id);
+    };
+
+    document.querySelectorAll('.photo-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        photoFilter = btn.dataset.photoFilter || 'ALL';
+        document.querySelectorAll('.photo-filter-btn').forEach(b => {
+          b.className = b === btn
+            ? 'photo-filter-btn px-3 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white'
+            : 'photo-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700';
+        });
+        renderPhotos();
       });
+    });
+
+    window.labelSelectedPhotos = (tag) => {
+      const wo = getSelectedWo();
+      if (!wo || !selectedPhotoIds.size) {
+        toast('Select one or more photos first.', 'error');
+        return;
+      }
+      (wo.photos || []).forEach(p => {
+        if (selectedPhotoIds.has(p.id)) p.tag = tag;
+      });
+      saveToCloud();
+      renderPhotos();
+      toast(`Labeled ${selectedPhotoIds.size} photo(s) as ${tag}.`, 'success');
+    };
+
+    document.getElementById('woPhotoUploadInput')?.addEventListener('change', async (e) => {
+      const wo = getSelectedWo();
+      if (!wo) return;
+      if (!Array.isArray(wo.photos)) wo.photos = [];
+      const tag = document.getElementById('photoTagSelect')?.value || 'Before';
+      const files = Array.from(e.target.files || []);
+      for (const file of files) {
+        const id = 'photo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        const dataUrl = await readFileAsDataUrl(file);
+        const thumbDataUrl = await createCompactThumbDataUrl(dataUrl, 320, 0.6);
+        await putMediaBlob(id, dataUrl, file.type, file.name);
+
+        const photoRec = {
+          id,
+          name: file.name,
+          size: file.size,
+          type: file.type || 'image/jpeg',
+          tag,
+          thumbDataUrl: thumbDataUrl && thumbDataUrl.length < 35000 ? thumbDataUrl : '',
+          driveId: '',
+          viewUrl: '',
+          thumbnailUrl: '',
+          openUrl: ''
+        };
+
+        const up = await uploadFileToDrive({ name: file.name, type: file.type || 'image/jpeg', dataUrl });
+        if (up && up.ok) {
+          photoRec.driveId = up.id || '';
+          photoRec.viewUrl = up.viewUrl || '';
+          photoRec.thumbnailUrl = up.thumbnailUrl || '';
+          photoRec.openUrl = up.openUrl || '';
+        }
+        wo.photos.push(photoRec);
+      }
+      saveToCloud();
+      renderPhotos();
+      toast(`Uploaded ${files.length} photo(s).`, 'success');
+      e.target.value = '';
+    });
+
+    async function resolvePhotoDataUrlForZip(photo) {
+      const idb = await getMediaBlob(photo.id);
+      if (idb) return idb;
+      if (photo.driveId && authSession && authSession.token) {
+        try {
+          const proxyRes = await jsonpRequest({ action: 'get_file', token: authSession.token, fileId: photo.driveId });
+          if (proxyRes && proxyRes.ok && proxyRes.dataUrl) {
+            await putMediaBlob(photo.id, proxyRes.dataUrl, proxyRes.mimeType, photo.name);
+            return proxyRes.dataUrl;
+          }
+        } catch (_) {}
+      }
+      if (photo.thumbDataUrl) return photo.thumbDataUrl;
+      return '';
     }
 
-    async function exportPhotosZip(photos, woMeta, zipName) {
-      if (!photos.length) { showToast('No photos to export.', 'warn'); return; }
+    document.getElementById('downloadSelectedPhotosBtn')?.addEventListener('click', async () => {
+      const wo = getSelectedWo();
+      if (!wo) return;
+      const targets = (wo.photos || []).filter(p => selectedPhotoIds.has(p.id));
+      if (!targets.length) {
+        toast('Select photos to download.', 'error');
+        return;
+      }
       const zip = new JSZip();
-      const settings = getStampSettings();
-      showToast(`Preparing ${photos.length} stamped photo(s)...`, 'info');
       let added = 0;
-      for (const p of photos) {
-        const blob = await stampPhotoToBlob(p, woMeta, settings);
-        if (blob) {
-          const folder = zip.folder(p.category || 'Uncategorized');
-          folder.file(p.name || `photo_${Date.now()}.jpg`, blob);
+      for (const p of targets) {
+        const dataUrl = await resolvePhotoDataUrlForZip(p);
+        if (dataUrl && dataUrl.includes(',')) {
+          zip.file(`${p.tag || 'Photo'}_${p.name || p.id + '.jpg'}`, dataUrl.split(',')[1], { base64: true });
+          added++;
+        } else if (p.openUrl || p.viewUrl) {
+          zip.file(`${p.name || p.id}_link.txt`, p.openUrl || p.viewUrl);
           added++;
         }
       }
-      if (!added) { showToast('Could not export photos (check image access).', 'error'); return; }
-      const out = await zip.generateAsync({ type: 'blob' });
+      if (!added) {
+        toast('No downloadable photo data found.', 'error');
+        return;
+      }
+      const blob = await zip.generateAsync({ type: 'blob' });
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(out);
-      a.download = zipName;
+      a.href = URL.createObjectURL(blob);
+      a.download = `${wo.woNumber || 'WO'}_photos.zip`;
       a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      showToast(`Exported ${added} stamped photo(s)!`, 'success');
-    }
+      toast(`Downloaded ${added} photo(s) in ZIP.`, 'success');
+    });
 
-    function renderWoPhotos() {
-      const wo = getSelectedWo(); if (!wo) return;
-      if (!woPhotosMap[wo.id]) woPhotosMap[wo.id] = [];
-      const all = woPhotosMap[wo.id];
-      const filtered = woPhotoCatFilter === 'All' ? all : all.filter(p => p.category === woPhotoCatFilter);
-      document.getElementById('woPhotoCount').textContent = `${filtered.length} photo${filtered.length === 1 ? '' : 's'}`;
+    document.getElementById('deleteSelectedPhotosBtn')?.addEventListener('click', async () => {
+      const wo = getSelectedWo();
+      if (!wo || !selectedPhotoIds.size) return;
+      for (const id of selectedPhotoIds) await deleteMediaBlob(id);
+      wo.photos = (wo.photos || []).filter(p => !selectedPhotoIds.has(p.id));
+      selectedPhotoIds.clear();
+      saveToCloud();
+      renderPhotos();
+      toast('Deleted selected photos.');
+    });
 
-      const selected = all.filter(p => p.selected);
-      const selBar = document.getElementById('woPhotoSelBar');
-      if (selected.length) {
-        selBar.classList.remove('hidden'); selBar.classList.add('flex');
-        document.getElementById('woSelCount').textContent = `${selected.length} selected`;
-      } else {
-        selBar.classList.add('hidden'); selBar.classList.remove('flex');
-      }
+    document.getElementById('deleteAllPhotosBtn')?.addEventListener('click', async () => {
+      const wo = getSelectedWo();
+      if (!wo || !(wo.photos || []).length) return;
+      for (const p of wo.photos) await deleteMediaBlob(p.id);
+      wo.photos = [];
+      selectedPhotoIds.clear();
+      saveToCloud();
+      renderPhotos();
+      toast('Deleted all photos for this work order.');
+    });
 
-      const grid = document.getElementById('woPhotoGrid');
-      if (!filtered.length) {
-        grid.innerHTML = `<div class="col-span-full p-8 text-center text-xs text-slate-400 bg-white border border-slate-200 rounded-2xl">No photos in this category yet.</div>`;
+    // Documents (PDF, PNG, JPG + Drive sync + Local backup)
+    function renderDocuments() {
+      const wo = getSelectedWo();
+      if (!wo) return;
+      const el = document.getElementById('documentsList');
+      const docs = Array.isArray(wo.documents) ? wo.documents : [];
+      if (!docs.length) {
+        el.innerHTML = '<p class="text-xs text-slate-400 py-4 text-center">No documents uploaded yet.</p>';
         return;
       }
-      grid.innerHTML = filtered.map(p => `
-        <div class="relative group bg-white rounded-xl border ${p.selected ? 'border-blue-500 ring-2 ring-blue-200' : 'border-slate-200'} overflow-hidden shadow-sm">
-          <div class="aspect-square bg-slate-100 overflow-hidden">
-            <img src="${p.dataUrl || p.viewUrl}" alt="${p.name}" class="w-full h-full object-cover" />
+      el.innerHTML = docs.map((d, i) => `
+        <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <p class="font-bold text-slate-900 truncate">${escapeHtml(d.name)}</p>
+            <p class="text-[10px] text-slate-500">${Math.round((d.size || 0) / 1024)} KB • ${escapeHtml(d.openUrl ? 'Google Drive' : 'Local Backup')}</p>
           </div>
-          <label class="absolute top-2 left-2 bg-white/90 rounded-lg p-1 shadow cursor-pointer flex items-center">
-            <input type="checkbox" data-sel-id="${p.id}" ${p.selected ? 'checked' : ''} class="accent-blue-600 w-4 h-4" />
-          </label>
-          <div class="absolute top-2 right-2 px-2 py-0.5 rounded-lg bg-slate-900/75 text-white text-[10px] font-bold">${p.category || 'Before'}</div>
-          <div class="p-2 flex items-center justify-between gap-1 text-[10px]">
-            <span class="truncate font-semibold text-slate-700">${p.name}</span>
-            <span class="${p.driveId ? 'text-emerald-600' : 'text-amber-600'} font-bold shrink-0">${p.driveId ? 'Drive' : 'Local'}</span>
+          <div class="flex items-center gap-2 shrink-0">
+            ${d.openUrl ? `<a href="${escapeHtml(d.openUrl)}" target="_blank" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold">Open</a>` : `<button type="button" onclick="downloadLocalDoc('${escapeHtml(d.id || '')}', '${escapeHtml(d.name)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold">Download</button>`}
+            <button type="button" onclick="deleteDoc(${i})" class="text-rose-500 font-bold">✕</button>
           </div>
         </div>
       `).join('');
-
-      grid.querySelectorAll('[data-sel-id]').forEach(cb => cb.addEventListener('change', () => {
-        const photo = all.find(x => x.id === cb.dataset.selId);
-        if (photo) photo.selected = cb.checked;
-        renderWoPhotos();
-      }));
     }
-
-    function handleWoPhotoFiles(files) {
-      const wo = getSelectedWo(); if (!wo || !files.length) return;
-      if (!Array.isArray(wo.photos)) wo.photos = [];
-      if (!woPhotosMap[wo.id]) woPhotosMap[wo.id] = [];
-      Array.from(files).forEach(file => {
-        const reader = new FileReader();
-        reader.onload = async (ev) => {
-          const dataUrl = ev.target.result;
-          const id = 'ph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-          const meta = {
-            id, name: file.name, category: woPhotoCatFilter === 'All' ? 'Before' : woPhotoCatFilter,
-            takenAt: file.lastModified ? new Date(file.lastModified).toISOString() : new Date().toISOString(),
-            driveId: '', viewUrl: ''
-          };
-          await saveFileBackupToIdb(id, dataUrl);
-          wo.photos.push(meta);
-          woPhotosMap[wo.id].push({ ...meta, dataUrl, selected: false });
-          saveState(); renderWoPhotos();
-
-          const res = await uploadFileToDrive({ name: `${wo.number}_${file.name}`, mimeType: file.type || 'image/jpeg', dataUrl });
-          if (res && res.ok) {
-            meta.driveId = res.id; meta.viewUrl = res.viewUrl;
-            const live = woPhotosMap[wo.id].find(x => x.id === id);
-            if (live) { live.driveId = res.id; live.viewUrl = res.viewUrl; }
-            saveState(); renderWoPhotos();
-          }
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function renderBulkPhotos() {
-      const selected = bulkPhotos.filter(p => p.selected);
-      const bar = document.getElementById('bulkSelBar');
-      if (selected.length) {
-        bar.classList.remove('hidden'); bar.classList.add('flex');
-        document.getElementById('bulkSelCount').textContent = `${selected.length} selected`;
-      } else {
-        bar.classList.add('hidden'); bar.classList.remove('flex');
-      }
-      const grid = document.getElementById('bulkPhotoGrid');
-      if (!bulkPhotos.length) {
-        grid.innerHTML = `<div class="col-span-full p-8 text-center text-xs text-slate-400 bg-white border border-slate-200 rounded-2xl">No batch photos loaded yet.</div>`;
+    window.downloadLocalDoc = async (id, name) => {
+      const dataUrl = await getMediaBlob(id);
+      if (!dataUrl) {
+        toast('Local copy not available on this device.', 'error');
         return;
       }
-      grid.innerHTML = bulkPhotos.map(p => `
-        <div class="relative bg-white rounded-xl border ${p.selected ? 'border-blue-500 ring-2 ring-blue-200' : 'border-slate-200'} overflow-hidden shadow-sm">
-          <div class="aspect-square bg-slate-100 overflow-hidden"><img src="${p.dataUrl}" class="w-full h-full object-cover" /></div>
-          <label class="absolute top-2 left-2 bg-white/90 rounded-lg p-1 shadow cursor-pointer"><input type="checkbox" data-bulk-sel="${p.id}" ${p.selected ? 'checked' : ''} class="accent-blue-600 w-4 h-4" /></label>
-          <div class="absolute top-2 right-2 px-2 py-0.5 rounded-lg bg-slate-900/75 text-white text-[10px] font-bold">${p.category || 'Before'}</div>
-          <div class="p-2 text-[10px] truncate font-semibold text-slate-700">${p.name}</div>
-        </div>
-      `).join('');
-      grid.querySelectorAll('[data-bulk-sel]').forEach(cb => cb.addEventListener('change', () => {
-        const p = bulkPhotos.find(x => x.id === cb.dataset.bulkSel);
-        if (p) p.selected = cb.checked; renderBulkPhotos();
-      }));
-    }
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = name || 'document';
+      a.click();
+    };
+    window.deleteDoc = async (idx) => {
+      const wo = getSelectedWo();
+      if (!wo) return;
+      const doc = wo.documents[idx];
+      if (doc && doc.id) await deleteMediaBlob(doc.id);
+      wo.documents.splice(idx, 1);
+      saveToCloud();
+      renderDocuments();
+    };
 
-    /* =====================================================================
-     * 10. Auth & User UI
-     * ===================================================================== */
-    function updateUserUi() {
-      const lbl = document.getElementById('signedInUserLabel');
-      const btn = document.getElementById('sidebarAuthBtn');
-      if (currentUser && currentUser.email) {
-        lbl.textContent = `Signed in: ${currentUser.name || currentUser.email}`;
-        lbl.classList.remove('hidden');
-        btn.innerHTML = `<i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sign Out`;
-      } else {
-        lbl.classList.add('hidden');
-        btn.innerHTML = `<i data-lucide="user" class="w-3.5 h-3.5"></i> Sign In`;
+    document.getElementById('docUploadInput').addEventListener('change', async (e) => {
+      const wo = getSelectedWo();
+      if (!wo) return;
+      if (!Array.isArray(wo.documents)) wo.documents = [];
+      const files = Array.from(e.target.files || []);
+      const allowedExt = /\.(pdf|png|jpe?g)$/i;
+      const allowedMime = ['application/pdf', 'image/png', 'image/jpeg'];
+
+      for (const file of files) {
+        if (!allowedExt.test(file.name) && !allowedMime.includes(file.type)) {
+          toast(`Skipped ${file.name}: only PDF, PNG, JPG allowed.`, 'error');
+          continue;
+        }
+        const id = 'doc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        const dataUrl = await readFileAsDataUrl(file);
+        await putMediaBlob(id, dataUrl, file.type, file.name);
+
+        const docRec = { id, name: file.name, size: file.size, type: file.type, openUrl: '', driveId: '' };
+        const up = await uploadFileToDrive({ name: file.name, type: file.type, dataUrl });
+        if (up && up.ok) {
+          docRec.driveId = up.id || '';
+          docRec.openUrl = up.openUrl || '';
+        }
+        wo.documents.push(docRec);
       }
-      safeIcons();
-    }
-
-    /* =====================================================================
-     * 11. Event Bindings & Boot
-     * ===================================================================== */
-    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => showView(btn.dataset.nav)));
-    document.getElementById('dashViewAllBtn').addEventListener('click', () => showView('workorders'));
-    document.getElementById('wsBackBtn').addEventListener('click', () => showView('workorders'));
-    document.getElementById('woFilterSearch').addEventListener('input', renderWorkOrdersTable);
-    document.getElementById('woFilterStatus').addEventListener('change', renderWorkOrdersTable);
-    document.getElementById('syncNowBtn').addEventListener('click', loadFromCloud);
-
-    document.getElementById('globalSearch').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        const q = e.target.value.trim().toLowerCase();
-        const found = state.workOrders.find(w => (w.number || '').toLowerCase().includes(q) || (w.address || '').toLowerCase().includes(q));
-        if (found) openWorkOrder(found.id);
-      }
+      saveToCloud();
+      renderDocuments();
+      toast(`Processed ${files.length} document(s).`, 'success');
+      e.target.value = '';
     });
 
-    // Workspace header edits
-    document.getElementById('wsClientEdit').addEventListener('change', (e) => { const wo = getSelectedWo(); if (wo) { wo.client = e.target.value.trim(); saveState(); } });
-    document.getElementById('wsTypeEdit').addEventListener('change', (e) => { const wo = getSelectedWo(); if (wo) { wo.type = e.target.value; saveState(); } });
-    document.getElementById('wsStatusSelect').addEventListener('change', (e) => { const wo = getSelectedWo(); if (wo) { wo.status = e.target.value; saveState(); } });
-    document.getElementById('wsDeleteBtn').addEventListener('click', () => {
-      const wo = getSelectedWo(); if (!wo) return;
-      state.workOrders = state.workOrders.filter(x => x.id !== wo.id);
-      state.selectedWoId = null; saveState(); showView('workorders'); showToast(`Deleted ${wo.number}`, 'info');
-    });
+    // Invoice Report View
+    function getFilteredInvoiceReportRows() {
+      const filterEl = document.getElementById('calInvStatusFilter');
+      const statusFilter = filterEl ? filterEl.value : 'ALL';
+      const dateFrom = (document.getElementById('calInvDateFrom')?.value || '').trim();
+      const dateTo = (document.getElementById('calInvDateTo')?.value || '').trim();
 
-    // Workspace tabs
-    document.querySelectorAll('.ws-tab').forEach(btn => btn.addEventListener('click', () => {
-      document.querySelectorAll('.ws-tab').forEach(b => b.className = 'ws-tab px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 flex items-center gap-1.5');
-      btn.className = 'ws-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white flex items-center gap-1.5';
-      document.querySelectorAll('.ws-panel').forEach(p => p.classList.add('hidden'));
-      const panel = document.getElementById('tab-' + btn.dataset.tab);
-      if (panel) panel.classList.remove('hidden');
-      safeIcons();
-    }));
+      const rows = [];
+      let totalBilled = 0;
+      let totalPaid = 0;
 
-    // New WO Modal
-    const newWoModal = document.getElementById('newWoModal');
-    document.getElementById('newWoTopBtn').addEventListener('click', () => { newWoModal.classList.remove('hidden'); newWoModal.classList.add('flex'); });
-    ['closeNewWoModal', 'cancelNewWoBtn'].forEach(id => document.getElementById(id).addEventListener('click', () => { newWoModal.classList.add('hidden'); newWoModal.classList.remove('flex'); }));
-    document.getElementById('newWoForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const wo = {
-        id: 'wo_' + Date.now(),
-        number: document.getElementById('newWoNum').value.trim(),
-        address: document.getElementById('newWoAddress').value.trim(),
-        client: document.getElementById('newWoClient').value.trim(),
-        type: document.getElementById('newWoType').value,
-        dueDate: document.getElementById('newWoDue').value,
-        status: 'New',
-        photos: [], documents: [], notes: [], bids: [], invoiceItems: [], vendorItems: [],
-        qc: DEFAULT_QC.map(text => ({ text, done: false }))
-      };
-      state.workOrders.unshift(wo);
-      newWoModal.classList.add('hidden'); newWoModal.classList.remove('flex');
-      e.target.reset();
-      saveState(); openWorkOrder(wo.id); showToast(`Created ${wo.number}`, 'success');
-    });
+      (state.workOrders || []).forEach(wo => {
+        const items = Array.isArray(wo.invoices) ? wo.invoices : [];
+        items.forEach(inv => {
+          const qty = Number(inv.qty) || 1;
+          const unitPrice = Number(inv.unitPrice != null ? inv.unitPrice : inv.amount) || 0;
+          const amount = qty * unitPrice;
+          const status = inv.status || 'Draft';
+          const dueDate = String(inv.dueDate || wo.dueDate || '').slice(0, 10);
 
-    // Documents & Notes
-    document.getElementById('docFileInput').addEventListener('change', (e) => { handleDocFiles(e.target.files); e.target.value = ''; });
-    document.getElementById('addNoteBtn').addEventListener('click', () => {
-      const wo = getSelectedWo(); if (!wo) return;
-      const text = document.getElementById('noteText').value.trim(); if (!text) return;
-      if (!Array.isArray(wo.notes)) wo.notes = [];
-      wo.notes.unshift({
-        id: 'n_' + Date.now(),
-        author: document.getElementById('noteAuthor').value.trim() || (currentUser ? currentUser.name : 'Staff'),
-        category: document.getElementById('noteCategory').value,
-        text, pinned: false, createdAt: new Date().toISOString()
+          if (statusFilter !== 'ALL' && status !== statusFilter) return;
+          if (dateFrom && (!dueDate || dueDate < dateFrom)) return;
+          if (dateTo && (!dueDate || dueDate > dateTo)) return;
+
+          totalBilled += amount;
+          if (status === 'Paid') totalPaid += amount;
+          rows.push({
+            woId: wo.id,
+            woNumber: wo.woNumber || wo.id || 'WO',
+            address: wo.address || '',
+            dueDate,
+            label: inv.description || inv.item || inv.category || 'Invoice Item',
+            status,
+            amount
+          });
+        });
       });
-      document.getElementById('noteText').value = '';
-      saveState(); renderNotes();
-    });
-    document.getElementById('noteSearch').addEventListener('input', renderNotes);
-    document.getElementById('noteFilterCat').addEventListener('change', renderNotes);
 
-    // Work Order Photos
-    document.getElementById('woPhotoInput').addEventListener('change', (e) => { handleWoPhotoFiles(e.target.files); e.target.value = ''; });
-    document.querySelectorAll('.wo-cat-btn').forEach(btn => btn.addEventListener('click', () => {
-      woPhotoCatFilter = btn.dataset.cat;
-      document.querySelectorAll('.wo-cat-btn').forEach(b => b.className = 'wo-cat-btn px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600');
-      btn.className = 'wo-cat-btn px-3 py-1.5 rounded-xl bg-slate-900 text-white';
-      renderWoPhotos();
-    }));
-    document.querySelectorAll('.wo-label-all').forEach(btn => btn.addEventListener('click', () => {
-      const wo = getSelectedWo(); if (!wo) return;
-      const cat = btn.dataset.labelAll;
-      (woPhotosMap[wo.id] || []).forEach(p => { p.category = cat; });
-      (wo.photos || []).forEach(m => { m.category = cat; });
-      saveState(); renderWoPhotos(); showToast(`Labeled all photos as ${cat}`, 'success');
-    }));
-    document.querySelectorAll('.wo-sel-cat').forEach(btn => btn.addEventListener('click', () => {
-      const wo = getSelectedWo(); if (!wo) return;
-      const cat = btn.dataset.selCat;
-      const ids = new Set((woPhotosMap[wo.id] || []).filter(p => p.selected).map(p => p.id));
-      (woPhotosMap[wo.id] || []).forEach(p => { if (ids.has(p.id)) p.category = cat; });
-      (wo.photos || []).forEach(m => { if (ids.has(m.id)) m.category = cat; });
-      saveState(); renderWoPhotos(); showToast(`Labeled ${ids.size} photo(s) as ${cat}`, 'success');
-    }));
-    document.getElementById('woClearSelBtn').addEventListener('click', () => {
-      const wo = getSelectedWo(); if (!wo) return;
-      (woPhotosMap[wo.id] || []).forEach(p => p.selected = false); renderWoPhotos();
+      rows.sort((a, b) => String(a.dueDate || '9999-99-99').localeCompare(String(b.dueDate || '9999-99-99')));
+      return { rows, totalBilled, totalPaid };
+    }
+
+    function renderInvoiceReport() {
+      const tbody = document.getElementById('calInvTableBody');
+      if (!tbody) return;
+      const { rows, totalBilled, totalPaid } = getFilteredInvoiceReportRows();
+
+      document.getElementById('invReportTotalBilled').textContent = fmtMoney(totalBilled);
+      document.getElementById('invReportTotalPaid').textContent = fmtMoney(totalPaid);
+      document.getElementById('invReportOutstanding').textContent = fmtMoney(Math.max(0, totalBilled - totalPaid));
+      document.getElementById('invReportCount').textContent = String(rows.length);
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">No invoice items match the current date/status filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.woNumber)}</td>
+          <td class="px-4 py-3 text-slate-600 max-w-[200px] truncate">${escapeHtml(r.address || '—')}</td>
+          <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${escapeHtml(r.dueDate || '—')}</td>
+          <td class="px-4 py-3 text-slate-700">${escapeHtml(r.label)}</td>
+          <td class="px-4 py-3 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.status === 'Paid' ? 'bg-emerald-100 text-emerald-700' : r.status === 'Hold' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-700'}">${escapeHtml(r.status)}</span>
+          </td>
+          <td class="px-4 py-3 text-right font-bold text-slate-900 whitespace-nowrap">${fmtMoney(r.amount)}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap">
+            <button type="button" onclick="openWorkOrder('${escapeHtml(r.woId)}')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold hover:bg-slate-700">Open</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+    document.getElementById('calInvStatusFilter').addEventListener('change', renderInvoiceReport);
+    document.getElementById('calInvDateFrom')?.addEventListener('change', renderInvoiceReport);
+    document.getElementById('calInvDateTo')?.addEventListener('change', renderInvoiceReport);
+    document.getElementById('calInvClearDatesBtn')?.addEventListener('click', () => {
+      document.getElementById('calInvDateFrom').value = '';
+      document.getElementById('calInvDateTo').value = '';
+      renderInvoiceReport();
     });
-    document.getElementById('woExportZipBtn').addEventListener('click', () => {
-      const wo = getSelectedWo(); if (!wo) return;
-      exportPhotosZip(woPhotosMap[wo.id] || [], wo, `${wo.number}_Stamped_Photos.zip`);
-    });
-    document.getElementById('woDownloadSelBtn').addEventListener('click', () => {
-      const wo = getSelectedWo(); if (!wo) return;
-      const sel = (woPhotosMap[wo.id] || []).filter(p => p.selected);
-      exportPhotosZip(sel, wo, `${wo.number}_Selected_Photos.zip`);
-    });
-    document.getElementById('woDeleteSelBtn').addEventListener('click', async () => {
-      const wo = getSelectedWo(); if (!wo) return;
-      const toDel = (woPhotosMap[wo.id] || []).filter(p => p.selected).map(p => p.id);
-      if (!toDel.length) return;
-      const delSet = new Set(toDel);
-      woPhotosMap[wo.id] = (woPhotosMap[wo.id] || []).filter(p => !delSet.has(p.id));
-      wo.photos = (wo.photos || []).filter(m => !delSet.has(m.id));
-      for (const id of toDel) await deleteFileBackupFromIdb(id);
-      saveState(); renderWoPhotos(); showToast(`Deleted ${toDel.length} selected photo(s)`, 'info');
-    });
-    document.getElementById('woDeleteAllPhotosBtn').addEventListener('click', async () => {
-      const wo = getSelectedWo(); if (!wo) return;
-      const ids = (woPhotosMap[wo.id] || []).map(p => p.id);
-      woPhotosMap[wo.id] = []; wo.photos = [];
-      for (const id of ids) await deleteFileBackupFromIdb(id);
-      saveState(); renderWoPhotos(); showToast('All photos deleted from this work order', 'info');
+    document.getElementById('calInvExportCsvBtn')?.addEventListener('click', () => {
+      const { rows } = getFilteredInvoiceReportRows();
+      if (!rows.length) {
+        toast('No invoice items in the selected date range to export.', 'error');
+        return;
+      }
+      const dateFrom = (document.getElementById('calInvDateFrom')?.value || 'all').trim();
+      const dateTo = (document.getElementById('calInvDateTo')?.value || 'all').trim();
+      const csvEscape = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const header = ['Work Order', 'Address', 'Due Date', 'Item', 'Status', 'Amount'].join(',');
+      const body = rows.map(r => [
+        csvEscape(r.woNumber),
+        csvEscape(r.address),
+        csvEscape(r.dueDate),
+        csvEscape(r.label),
+        csvEscape(r.status),
+        Number(r.amount || 0).toFixed(2)
+      ].join(',')).join('\n');
+      const blob = new Blob([header + '\n' + body], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `invoice_report_${dateFrom}_to_${dateTo}.csv`;
+      a.click();
+      toast(`Exported ${rows.length} invoice row(s).`, 'success');
     });
 
     // Bulk Photo Stamper
-    document.getElementById('bulkPhotoInput').addEventListener('change', (e) => {
-      Array.from(e.target.files).forEach(file => {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          bulkPhotos.push({ id: 'bp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: file.name, category: 'Before', dataUrl: ev.target.result, takenAt: new Date().toISOString(), selected: false });
-          renderBulkPhotos();
-        };
-        reader.readAsDataURL(file);
+    document.getElementById('stampDate').value = new Date().toLocaleDateString();
+    document.getElementById('stampFileInput').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      stampedFiles = [];
+      const grid = document.getElementById('stampPreviewGrid');
+      grid.innerHTML = '';
+
+      const addr = document.getElementById('stampAddress').value.trim();
+      const dateStr = document.getElementById('stampDate').value.trim();
+      const label = document.getElementById('stampLabel').value.trim();
+
+      for (const file of files) {
+        const dataUrl = await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+
+            const fontSize = Math.max(18, Math.round(img.width * 0.025));
+            const pad = Math.round(fontSize * 0.6);
+            const lines = [label, addr, dateStr].filter(Boolean);
+            if (lines.length) {
+              const boxH = lines.length * (fontSize + 6) + pad * 2;
+              ctx.fillStyle = 'rgba(0,0,0,0.58)';
+              ctx.fillRect(0, img.height - boxH, img.width, boxH);
+              ctx.fillStyle = '#ffffff';
+              ctx.font = `bold ${fontSize}px sans-serif`;
+              lines.forEach((line, i) => {
+                ctx.fillText(line, pad, img.height - boxH + pad + (i + 1) * (fontSize + 4) - 4);
+              });
+            }
+            resolve(canvas.toDataURL('image/jpeg', 0.88));
+          };
+          img.src = URL.createObjectURL(file);
+        });
+
+        stampedFiles.push({ name: 'stamped_' + file.name, dataUrl });
+        const imgEl = document.createElement('img');
+        imgEl.src = dataUrl;
+        imgEl.className = 'w-full h-24 object-cover rounded-xl border border-slate-200';
+        grid.appendChild(imgEl);
+      }
+
+      document.getElementById('stampCountText').textContent = `${stampedFiles.length} photo(s) ready`;
+      document.getElementById('stampZipBtn').disabled = stampedFiles.length === 0;
+    });
+
+    document.getElementById('stampZipBtn').addEventListener('click', async () => {
+      if (!stampedFiles.length) return;
+      const zip = new JSZip();
+      stampedFiles.forEach(f => {
+        const b64 = f.dataUrl.split(',')[1];
+        zip.file(f.name, b64, { base64: true });
       });
-      e.target.value = '';
-    });
-    document.querySelectorAll('.bulk-sel-cat').forEach(btn => btn.addEventListener('click', () => {
-      bulkPhotos.forEach(p => { if (p.selected) p.category = btn.dataset.bulkCat; });
-      renderBulkPhotos();
-    }));
-    document.getElementById('bulkExportBtn').addEventListener('click', () => {
-      exportPhotosZip(bulkPhotos, { number: document.getElementById('bulkWoLabel').value, address: document.getElementById('bulkAddrLabel').value }, 'Bulk_Stamped_Photos.zip');
-    });
-    document.getElementById('bulkDownloadSelBtn').addEventListener('click', () => {
-      exportPhotosZip(bulkPhotos.filter(p => p.selected), { number: document.getElementById('bulkWoLabel').value, address: document.getElementById('bulkAddrLabel').value }, 'Bulk_Selected_Photos.zip');
-    });
-    document.getElementById('bulkDeleteSelBtn').addEventListener('click', () => {
-      bulkPhotos = bulkPhotos.filter(p => !p.selected); renderBulkPhotos();
-    });
-    document.getElementById('bulkDeleteAllBtn').addEventListener('click', () => {
-      bulkPhotos = []; renderBulkPhotos();
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'fifotech_stamped_photos.zip';
+      a.click();
+      toast('ZIP download started.', 'success');
     });
 
-    // Key Modal
-    const keyModal = document.getElementById('keyModal');
-    const openKeyModal = () => { document.getElementById('keyInput').value = getToken(); keyModal.classList.remove('hidden'); keyModal.classList.add('flex'); };
-    document.getElementById('sidebarKeyBtn').addEventListener('click', openKeyModal);
-    document.getElementById('authKeyBtn').addEventListener('click', () => { document.getElementById('authModal').classList.add('hidden'); openKeyModal(); });
-    ['closeKeyModal', 'cancelKeyBtn'].forEach(id => document.getElementById(id).addEventListener('click', () => { keyModal.classList.add('hidden'); keyModal.classList.remove('flex'); }));
-    document.getElementById('saveKeyBtn').addEventListener('click', () => {
-      setToken(document.getElementById('keyInput').value);
-      keyModal.classList.add('hidden'); keyModal.classList.remove('flex');
-      loadFromCloud();
-    });
+    function renderAll() {
+      renderDashboard();
+      renderWorkspace();
+      renderInvoiceReport();
+    }
 
-    // Auth Modal
-    const authModal = document.getElementById('authModal');
-    document.getElementById('sidebarAuthBtn').addEventListener('click', () => {
-      if (currentUser) {
-        currentUser = null; localStorage.removeItem(USER_KEY); updateUserUi(); showToast('Signed out', 'info'); return;
-      }
-      authModal.classList.remove('hidden'); authModal.classList.add('flex');
-    });
-    document.getElementById('closeAuthModal').addEventListener('click', () => { authModal.classList.add('hidden'); authModal.classList.remove('flex'); });
-    document.getElementById('tabSignIn').addEventListener('click', () => {
-      authMode = 'signin';
-      document.getElementById('authNameWrap').classList.add('hidden');
-      document.getElementById('authSubmitBtn').textContent = 'Sign In';
-      document.getElementById('tabSignIn').className = 'flex-1 py-2 rounded-lg bg-white shadow text-slate-900';
-      document.getElementById('tabSignUp').className = 'flex-1 py-2 rounded-lg text-slate-500';
-    });
-    document.getElementById('tabSignUp').addEventListener('click', () => {
-      authMode = 'signup';
-      document.getElementById('authNameWrap').classList.remove('hidden');
-      document.getElementById('authSubmitBtn').textContent = 'Request Signup';
-      document.getElementById('tabSignUp').className = 'flex-1 py-2 rounded-lg bg-white shadow text-slate-900';
-      document.getElementById('tabSignIn').className = 'flex-1 py-2 rounded-lg text-slate-500';
-    });
-    document.getElementById('authForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const email = document.getElementById('authEmail').value.trim();
-      const password = document.getElementById('authPassword').value;
-      const name = document.getElementById('authName').value.trim();
-      const msgEl = document.getElementById('authMsg');
-      msgEl.classList.remove('hidden');
-      msgEl.className = 'text-xs font-semibold rounded-lg p-2.5 bg-slate-100 text-slate-700';
-      msgEl.textContent = 'Please wait...';
-      try {
-        const q = `${CLOUD_SYNC_URL}?action=${authMode === 'signup' ? 'signup' : 'login'}&email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}&name=${encodeURIComponent(name)}`;
-        const data = await jsonpRequest(q);
-        if (data && data.ok) {
-          if (authMode === 'signup') {
-            msgEl.className = 'text-xs font-semibold rounded-lg p-2.5 bg-emerald-50 text-emerald-700';
-            msgEl.textContent = data.message || 'Signup submitted for approval.';
-          } else {
-            currentUser = data.user;
-            localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
-            if (data.token) setToken(data.token);
-            updateUserUi();
-            authModal.classList.add('hidden'); authModal.classList.remove('flex');
-            loadFromCloud(); showToast(`Welcome, ${currentUser.name}!`, 'success');
-          }
-        } else {
-          msgEl.className = 'text-xs font-semibold rounded-lg p-2.5 bg-rose-50 text-rose-700';
-          msgEl.textContent = (data && data.error) || 'Authentication failed.';
-        }
-      } catch (err) {
-        msgEl.className = 'text-xs font-semibold rounded-lg p-2.5 bg-rose-50 text-rose-700';
-        msgEl.textContent = err.message || 'Network error.';
-      }
-    });
-
-    // Boot
-    loadLocalState();
-    showView('dashboard');
-    if (getToken()) loadFromCloud();
+    // Init
+    loadLocal();
+    try {
+      const savedAuth = localStorage.getItem(AUTH_KEY);
+      if (savedAuth) authSession = JSON.parse(savedAuth);
+    } catch (_) {}
+    updateAuthUI();
+    renderAll();
+    if (authSession && authSession.token) loadFromCloud();
+    if (window.lucide) lucide.createIcons();
   </script>
 </body>
 </html>
