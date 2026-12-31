@@ -257,34 +257,95 @@
           </div>
 
           <!-- TAB: BIDS (PPW) -->
-          <div id="tab-bids" class="ws-panel bg-white rounded-2xl border border-slate-200 overflow-hidden">
-            <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div id="tab-bids" class="ws-panel bg-white rounded-2xl border border-slate-200 overflow-hidden p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
-                <h3 class="font-bold text-sm text-slate-900">PPW Bids</h3>
-                <p id="bidSummaryText" class="text-[11px] text-slate-500">Client Total: $0.00 • Est. Cost: $0.00 • Margin: $0.00</p>
+                <h3 class="font-bold text-sm text-slate-900">Bids (PPW)</h3>
+                <p class="text-[11px] text-slate-500">Pick presets or type custom line items manually • Live contractor &amp; client totals</p>
               </div>
-              <div class="flex items-center gap-2 no-print">
-                <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50">Print</button>
-                <button id="addBidBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ Add Bid Item</button>
+              <div class="flex items-center gap-4 text-xs font-bold">
+                <div class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800">
+                  Contractor Total: <span id="ppwBidContractorGrandTotal">$0.00</span>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700">
+                  Client Total: <span id="ppwBidClientGrandTotal">$0.00</span>
+                </div>
               </div>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold">
-                  <tr>
-                    <th class="px-3 py-2.5">Category</th>
-                    <th class="px-3 py-2.5">Description / Notes</th>
-                    <th class="px-3 py-2.5">UOM</th>
-                    <th class="px-3 py-2.5 w-20">Qty</th>
-                    <th class="px-3 py-2.5 w-24">Client Price</th>
-                    <th class="px-3 py-2.5 w-24">Contr. Cost</th>
-                    <th class="px-3 py-2.5 text-right">Total</th>
-                    <th class="px-3 py-2.5">Status</th>
-                    <th class="px-3 py-2.5 text-right no-print">Del</th>
+
+            <datalist id="ppwDefaultBidItemsList">
+              <option value="Locks-Padlocks"></option>
+              <option value="Locks"></option>
+              <option value="Lock Boxes"></option>
+              <option value="Winterization (Dry)"></option>
+              <option value="Winterization (Wet)"></option>
+              <option value="Debris Interior"></option>
+              <option value="Debris Exterior"></option>
+              <option value="Basements / Pools Needing Pumped"></option>
+              <option value="Rooms With Mold"></option>
+              <option value="Trip Charge"></option>
+              <option value="Initial Grass Cut"></option>
+              <option value="Grass Recut"></option>
+              <option value="Inspection"></option>
+            </datalist>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full min-w-[980px] border-collapse text-xs text-slate-800">
+                <thead>
+                  <tr class="bg-slate-900 text-white text-[10px] font-bold uppercase">
+                    <th class="w-9 px-2 py-2.5 border-r border-slate-700" rowspan="2"></th>
+                    <th class="text-left px-3 py-2.5 border-r border-slate-700" rowspan="2">Item / Description</th>
+                    <th class="text-center px-2 py-1.5 border-r border-slate-700" colspan="5">Bid Info</th>
+                    <th class="text-left px-3 py-2.5 border-r border-slate-700" rowspan="2">Comments</th>
+                    <th class="text-center px-2 py-1.5 border-r border-slate-700" colspan="2">Completion Info</th>
+                    <th class="w-10 px-2 py-2.5" rowspan="2"></th>
+                  </tr>
+                  <tr class="bg-slate-800 text-slate-200 text-[10px] font-bold uppercase">
+                    <th class="px-2 py-1.5 border-r border-slate-700" rowspan="2">Qty</th>
+                    <th class="px-2 py-1.5 border-r border-slate-700" colspan="2">Contractor</th>
+                    <th class="px-2 py-1.5 border-r border-slate-700" colspan="2">Client</th>
+                    <th class="px-2 py-1.5 border-r border-slate-700" rowspan="2">Qty</th>
+                    <th class="text-left px-3 py-1.5" rowspan="2">Comments</th>
+                  </tr>
+                  <tr class="bg-slate-100 text-slate-600 text-[10px] font-bold uppercase">
+                    <th class="px-2 py-1.5 border-r border-slate-200">Price</th>
+                    <th class="px-2 py-1.5 border-r border-slate-200">Total</th>
+                    <th class="px-2 py-1.5 border-r border-slate-200">Price</th>
+                    <th class="px-2 py-1.5 border-r border-slate-200">Total</th>
                   </tr>
                 </thead>
                 <tbody id="bidsTableBody" class="divide-y divide-slate-100"></tbody>
               </table>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1 no-print">
+              <button id="addBidBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Line
+              </button>
+              <div class="flex items-center gap-6 text-xs font-bold text-slate-700">
+                <div>Contractor Total: <span id="ppwBidContractorGrandTotalBottom" class="text-slate-900">$0.00</span></div>
+                <div>Client Total: <span id="ppwBidClientGrandTotalBottom" class="text-emerald-700">$0.00</span></div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+              <div>
+                <label for="bidSheetNotes" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Comments / Notes</label>
+                <input id="bidSheetNotes" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label for="bidSheetHeading" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Client Bid Sheet Heading</label>
+                <input id="bidSheetHeading" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-2 no-print">
+              <button id="bidSaveBtn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Save</button>
+              <button id="bidCancelBtn" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold">Cancel</button>
+              <button id="bidPrintContractorBtn" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold">Print Contractor</button>
+              <button id="bidPrintContractorJpgBtn" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold">Print Contractor JPG</button>
+              <button id="bidPrintClientBtn" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold">Print Client</button>
+              <button id="bidPrintClientJpgBtn" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold">Print Client JPG</button>
             </div>
           </div>
 
@@ -335,6 +396,11 @@
                   <option value="After">After</option>
                   <option value="Bid">Bid</option>
                 </select>
+                <input id="photoStampDateInput" type="date" title="Stamp Date on Uploaded Photos" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" />
+                <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input id="photoStampEnabledInput" type="checkbox" checked class="w-3.5 h-3.5 accent-emerald-600" />
+                  <span>Date Stamp</span>
+                </label>
                 <label class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
                   Upload Photos
                   <input id="woPhotoUploadInput" type="file" accept="image/jpeg,image/png,image/*" multiple class="hidden" />
@@ -416,25 +482,28 @@
       <section id="view-calendar-invoices" class="view hidden space-y-4">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="bg-white rounded-2xl border border-slate-200 p-4">
-            <p class="text-[11px] font-semibold uppercase text-slate-500">Total Billed</p>
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Client Total (Complete/Submitted)</p>
             <p id="invReportTotalBilled" class="text-xl font-black text-slate-900 mt-1">$0.00</p>
           </div>
           <div class="bg-white rounded-2xl border border-slate-200 p-4">
-            <p class="text-[11px] font-semibold uppercase text-slate-500">Total Paid</p>
-            <p id="invReportTotalPaid" class="text-xl font-black text-emerald-600 mt-1">$0.00</p>
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Vendor Total (Complete/Submitted)</p>
+            <p id="invReportTotalVendor" class="text-xl font-black text-amber-600 mt-1">$0.00</p>
           </div>
           <div class="bg-white rounded-2xl border border-slate-200 p-4">
-            <p class="text-[11px] font-semibold uppercase text-slate-500">Outstanding</p>
-            <p id="invReportOutstanding" class="text-xl font-black text-amber-600 mt-1">$0.00</p>
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Net Margin</p>
+            <p id="invReportOutstanding" class="text-xl font-black text-emerald-600 mt-1">$0.00</p>
           </div>
           <div class="bg-white rounded-2xl border border-slate-200 p-4">
-            <p class="text-[11px] font-semibold uppercase text-slate-500">Line Items</p>
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Orders / Items</p>
             <p id="invReportCount" class="text-xl font-black text-slate-900 mt-1">0</p>
           </div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
           <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-            <h2 class="font-bold text-sm text-slate-900">Invoice Report (All Work Orders)</h2>
+            <div>
+              <h2 class="font-bold text-sm text-slate-900">Invoice Report (Completed / Submitted Orders)</h2>
+              <p id="invReportDateRangeText" class="text-[11px] text-slate-500">All dates • Completed &amp; Submitted</p>
+            </div>
             <div class="flex flex-wrap items-center gap-2 no-print">
               <div class="flex items-center gap-1.5 text-xs">
                 <label for="calInvDateFrom" class="font-semibold text-slate-500">From</label>
@@ -446,12 +515,9 @@
               </div>
               <button id="calInvClearDatesBtn" type="button" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">Clear</button>
               <select id="calInvStatusFilter" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold">
-                <option value="ALL">All Statuses</option>
-                <option value="Draft">Draft</option>
-                <option value="Ready to Bill">Ready to Bill</option>
-                <option value="Submitted">Submitted</option>
-                <option value="Paid">Paid</option>
-                <option value="Hold">Hold</option>
+                <option value="DONE_SUBMITTED">Completed &amp; Submitted</option>
+                <option value="Completed">Completed Only</option>
+                <option value="Submitted">Submitted Only</option>
               </select>
               <button id="calInvExportCsvBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Export CSV</button>
             </div>
@@ -460,12 +526,12 @@
             <table class="w-full text-left text-xs">
               <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold">
                 <tr>
+                  <th class="px-4 py-3">Date</th>
                   <th class="px-4 py-3">Work Order</th>
                   <th class="px-4 py-3">Address</th>
-                  <th class="px-4 py-3">Due Date</th>
-                  <th class="px-4 py-3">Item</th>
                   <th class="px-4 py-3">Status</th>
-                  <th class="px-4 py-3 text-right">Amount</th>
+                  <th class="px-4 py-3 text-right">Client Price</th>
+                  <th class="px-4 py-3 text-right">Vendor Price</th>
                   <th class="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
@@ -495,8 +561,10 @@
     let photoFilter = 'ALL';
     let selectedPhotoIds = new Set();
     const photoMemoryCache = new Map();
+    let cloudSyncTimer = null;
+    let cloudSyncInFlight = false;
+    let cloudSyncQueued = false;
 
-    // Core Utilities
     function escapeHtml(str) {
       return String(str == null ? '' : str)
         .replace(/&/g, '&amp;')
@@ -520,10 +588,10 @@
         : type === 'success'
           ? 'bg-emerald-600 text-white'
           : 'bg-slate-900 text-white';
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg ${colors}`;
-      el.textContent = String(msg || '');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold ${colors}`;
+      el.textContent = msg;
       container.appendChild(el);
-      setTimeout(() => { el.remove(); }, 3500);
+      setTimeout(() => el.remove(), 3500);
     }
 
     function loadLocal() {
@@ -537,6 +605,44 @@
         }
       } catch (e) {
         console.warn('loadLocal warning:', e);
+      }
+    }
+
+    function scheduleAutoSync(delayMs = 450) {
+      saveLocal();
+      if (!authSession || !authSession.token) return;
+      if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(() => {
+        saveToCloud();
+      }, delayMs);
+    }
+
+    async function saveToCloud() {
+      saveLocal();
+      if (!authSession || !authSession.token) return;
+      if (cloudSyncInFlight) {
+        cloudSyncQueued = true;
+        return;
+      }
+      cloudSyncInFlight = true;
+      const statusEl = document.getElementById('syncStatusText');
+      if (statusEl) statusEl.textContent = 'Saving...';
+      try {
+        await fetch(CLOUD_SYNC_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ token: authSession.token, state })
+        });
+        if (statusEl) statusEl.textContent = 'Synced';
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Local';
+      } finally {
+        cloudSyncInFlight = false;
+        if (cloudSyncQueued) {
+          cloudSyncQueued = false;
+          scheduleAutoSync(200);
+        }
       }
     }
 
@@ -721,10 +827,17 @@
     }
 
     function mergeWorkOrdersPreservingLocalMedia(cloudWos, localWos) {
+      const merged = [];
       const localMap = new Map((localWos || []).map(w => [w.id, w]));
-      return (cloudWos || []).map(cWo => {
+      const seenIds = new Set();
+
+      (cloudWos || []).forEach(cWo => {
+        seenIds.add(cWo.id);
         const lWo = localMap.get(cWo.id);
-        if (!lWo) return cWo;
+        if (!lWo) {
+          merged.push(cWo);
+          return;
+        }
         const localPhotos = new Map((lWo.photos || []).map(p => [p.id, p]));
         const mergedPhotos = (cWo.photos || []).map(cp => {
           const lp = localPhotos.get(cp.id);
@@ -741,8 +854,15 @@
         (lWo.photos || []).forEach(lp => {
           if (!mergedPhotos.some(mp => mp.id === lp.id)) mergedPhotos.push(lp);
         });
-        return { ...cWo, photos: mergedPhotos };
+        merged.push({ ...cWo, photos: mergedPhotos });
       });
+
+      // Keep newly created local work orders that haven't finished syncing to the Sheet yet
+      (localWos || []).forEach(lWo => {
+        if (!seenIds.has(lWo.id)) merged.unshift(lWo);
+      });
+
+      return merged;
     }
 
     async function loadFromCloud() {
@@ -753,7 +873,7 @@
         const data = await jsonpRequest({ token: authSession.token });
         if (data && Array.isArray(data.workOrders)) {
           const mergedWos = mergeWorkOrdersPreservingLocalMedia(data.workOrders, state.workOrders);
-          state = { workOrders: mergedWos, selectedWoId: data.selectedWoId || state.selectedWoId || null };
+          state = { workOrders: mergedWos, selectedWoId: state.selectedWoId || data.selectedWoId || (mergedWos[0]?.id || null) };
           saveLocal();
           renderAll();
           hydrateSelectedWoPhotos();
@@ -764,24 +884,6 @@
         }
       } catch (err) {
         if (statusEl) statusEl.textContent = 'Offline';
-      }
-    }
-
-    async function saveToCloud() {
-      saveLocal();
-      if (!authSession || !authSession.token) return;
-      const statusEl = document.getElementById('syncStatusText');
-      if (statusEl) statusEl.textContent = 'Saving...';
-      try {
-        await fetch(CLOUD_SYNC_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token: authSession.token, state })
-        });
-        if (statusEl) statusEl.textContent = 'Synced';
-      } catch (err) {
-        if (statusEl) statusEl.textContent = 'Local';
       }
     }
 
@@ -837,7 +939,12 @@
         const res = await jsonpRequest({ action: authMode, email, password, name });
         if (res && res.ok) {
           if (authMode === 'login') {
-            authSession = { user: res.user, token: res.token };
+            if (!res.token) {
+              errEl.textContent = 'Sign-in succeeded on server, but no session token was returned. Check Apps Script deployment.';
+              errEl.classList.remove('hidden');
+              return;
+            }
+            authSession = { user: res.user || { email, name: name || email }, token: res.token };
             localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
             updateAuthUI();
             toast('Signed in successfully!', 'success');
@@ -847,11 +954,12 @@
             okEl.classList.remove('hidden');
           }
         } else {
-          errEl.textContent = (res && res.error) || 'Authentication failed.';
+          const detail = res && res.detail ? ` (${res.detail})` : '';
+          errEl.textContent = ((res && res.error) || 'Authentication failed.') + detail;
           errEl.classList.remove('hidden');
         }
       } catch (err) {
-        errEl.textContent = err.message || 'Connection failed.';
+        errEl.textContent = (err && err.message ? err.message : 'Connection failed.') + ' Verify CLOUD_SYNC_URL is deployed with access set to Anyone.';
         errEl.classList.remove('hidden');
       } finally {
         btn.disabled = false;
@@ -927,6 +1035,7 @@
         status: 'New',
         bids: [],
         invoices: [],
+        photos: [],
         documents: [],
         notes: ''
       };
@@ -1079,115 +1188,435 @@
     }
 
     // PPW BIDS
+    const PPW_DEFAULT_BID_ITEMS = [
+      'Locks-Padlocks',
+      'Locks',
+      'Lock Boxes',
+      'Winterization (Dry)',
+      'Winterization (Wet)',
+      'Debris Interior',
+      'Debris Exterior',
+      'Basements / Pools Needing Pumped',
+      'Rooms With Mold',
+      'Trip Charge',
+      'Initial Grass Cut',
+      'Grass Recut',
+      'Inspection'
+    ];
+
+    function ensurePpwBidDefaults(wo) {
+      if (!wo) return;
+      if (!Array.isArray(wo.bids) || !wo.bids.length) {
+        wo.bids = PPW_DEFAULT_BID_ITEMS.map(item => ({
+          item,
+          checked: false,
+          isCustom: false,
+          qty: '',
+          contractorCost: 0,
+          unitPrice: 0,
+          comments: '',
+          completionQty: '',
+          completionComments: ''
+        }));
+      }
+      if (!wo.bids.some(b => b.isCustom)) {
+        wo.bids.push({
+          item: '',
+          checked: false,
+          isCustom: true,
+          qty: '',
+          contractorCost: '',
+          unitPrice: '',
+          comments: '',
+          completionQty: '',
+          completionComments: ''
+        });
+      }
+    }
+
     function renderBids() {
       const wo = getSelectedWo();
       const tbody = document.getElementById('bidsTableBody');
-      const summary = document.getElementById('bidSummaryText');
+      const cGrandEl = document.getElementById('ppwBidContractorGrandTotal');
+      const clGrandEl = document.getElementById('ppwBidClientGrandTotal');
+      const cGrandBotEl = document.getElementById('ppwBidContractorGrandTotalBottom');
+      const clGrandBotEl = document.getElementById('ppwBidClientGrandTotalBottom');
       if (!wo || !tbody) return;
-      if (!Array.isArray(wo.bids)) wo.bids = [];
 
+      ensurePpwBidDefaults(wo);
+
+      const notesEl = document.getElementById('bidSheetNotes');
+      const headEl = document.getElementById('bidSheetHeading');
+      if (notesEl) notesEl.value = wo.bidSheetNotes || '';
+      if (headEl) headEl.value = wo.bidSheetHeading || '';
+
+      let contractorTotal = 0;
       let clientTotal = 0;
-      let costTotal = 0;
-      wo.bids.forEach(b => {
-        const qty = Number(b.qty) || 1;
-        clientTotal += qty * (Number(b.unitPrice) || 0);
-        costTotal += qty * (Number(b.contractorCost) || 0);
-      });
-      if (summary) {
-        summary.textContent = `Client Total: ${fmtMoney(clientTotal)} • Est. Cost: ${fmtMoney(costTotal)} • Margin: ${fmtMoney(clientTotal - costTotal)}`;
-      }
-
-      if (!wo.bids.length) {
-        tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">No bid items yet. Click "+ Add Bid Item".</td></tr>';
-        return;
-      }
 
       tbody.innerHTML = wo.bids.map((b, i) => {
-        const qty = Number(b.qty) || 1;
-        const total = qty * (Number(b.unitPrice) || 0);
+        const qty = Number(b.qty) || 0;
+        const cPriceVal = b.isCustom && (b.contractorCost === '' || b.contractorCost == null) ? '' : Number(b.contractorCost || 0).toFixed(2);
+        const clPriceVal = b.isCustom && (b.unitPrice === '' || b.unitPrice == null) ? '' : Number(b.unitPrice || 0).toFixed(2);
+        const cLineTotal = qty * (Number(b.contractorCost) || 0);
+        const clLineTotal = qty * (Number(b.unitPrice) || 0);
+        contractorTotal += cLineTotal;
+        clientTotal += clLineTotal;
+
+        const rowBg = i % 2 === 1 ? 'bg-slate-50/80' : 'bg-white';
+        const itemCell = `
+          <input type="text" list="ppwDefaultBidItemsList" value="${escapeHtml(b.item || '')}" placeholder="Type item or pick preset..." oninput="updateBid(${i}, 'item', this.value, true)" onchange="updateBid(${i}, 'item', this.value)" class="w-52 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        `;
+
         return `
-          <tr class="hover:bg-slate-50">
-            <td class="px-3 py-2">
-              <select onchange="updateBid(${i}, 'category', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white">
-                ${PPW_CATEGORIES.map(c => `<option value="${escapeHtml(c)}" ${b.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
-              </select>
+          <tr class="${rowBg} hover:bg-emerald-50/30">
+            <td class="text-center px-2 py-1.5">
+              <input type="checkbox" ${b.checked ? 'checked' : ''} onchange="updateBid(${i}, 'checked', this.checked)" class="w-3.5 h-3.5 accent-emerald-600" />
             </td>
-            <td class="px-3 py-2">
-              <input type="text" value="${escapeHtml(b.description || '')}" onchange="updateBid(${i}, 'description', this.value)" placeholder="Scope of work..." class="w-full min-w-[160px] px-2 py-1 rounded-lg border border-slate-200 text-xs" />
+            <td class="px-2 py-1.5">${itemCell}</td>
+            <td class="px-1.5 py-1.5">
+              <input type="text" value="${escapeHtml(b.qty ?? '')}" oninput="updateBid(${i}, 'qty', this.value, true)" class="w-14 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             </td>
-            <td class="px-3 py-2">
-              <select onchange="updateBid(${i}, 'uom', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white">
-                ${UOM_OPTIONS.map(u => `<option value="${u}" ${b.uom === u ? 'selected' : ''}>${u}</option>`).join('')}
-              </select>
+            <td class="px-1.5 py-1.5">
+              <input type="text" value="${cPriceVal === '' ? '' : '$' + cPriceVal}" oninput="updateBid(${i}, 'contractorCost', this.value.replace(/[^0-9.-]/g,''), true)" onchange="updateBid(${i}, 'contractorCost', this.value.replace(/[^0-9.-]/g,''))" class="w-20 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             </td>
-            <td class="px-3 py-2"><input type="number" step="0.01" value="${escapeHtml(b.qty ?? 1)}" onchange="updateBid(${i}, 'qty', Number(this.value))" class="w-16 px-2 py-1 rounded-lg border border-slate-200 text-xs" /></td>
-            <td class="px-3 py-2"><input type="number" step="0.01" value="${escapeHtml(b.unitPrice ?? 0)}" onchange="updateBid(${i}, 'unitPrice', Number(this.value))" class="w-20 px-2 py-1 rounded-lg border border-slate-200 text-xs" /></td>
-            <td class="px-3 py-2"><input type="number" step="0.01" value="${escapeHtml(b.contractorCost ?? 0)}" onchange="updateBid(${i}, 'contractorCost', Number(this.value))" class="w-20 px-2 py-1 rounded-lg border border-slate-200 text-xs" /></td>
-            <td class="px-3 py-2 text-right font-bold text-slate-900 whitespace-nowrap">${fmtMoney(total)}</td>
-            <td class="px-3 py-2">
-              <select onchange="updateBid(${i}, 'status', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white">
-                ${BID_STATUSES.map(s => `<option value="${s}" ${b.status === s ? 'selected' : ''}>${s}</option>`).join('')}
-              </select>
+            <td class="px-1.5 py-1.5">
+              <input id="bidCTotal_${i}" type="text" readonly value="${!b.isCustom || qty ? fmtMoney(cLineTotal) : ''}" class="w-20 px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none" />
             </td>
-            <td class="px-3 py-2 text-right no-print"><button type="button" onclick="deleteBid(${i})" class="text-rose-500 font-bold hover:text-rose-700">✕</button></td>
+            <td class="px-1.5 py-1.5">
+              <input type="text" value="${clPriceVal === '' ? '' : '$' + clPriceVal}" oninput="updateBid(${i}, 'unitPrice', this.value.replace(/[^0-9.-]/g,''), true)" onchange="updateBid(${i}, 'unitPrice', this.value.replace(/[^0-9.-]/g,''))" class="w-20 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </td>
+            <td class="px-1.5 py-1.5">
+              <input id="bidClTotal_${i}" type="text" readonly value="${!b.isCustom || qty ? fmtMoney(clLineTotal) : ''}" class="w-20 px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-emerald-700 focus:outline-none" />
+            </td>
+            <td class="px-1.5 py-1.5">
+              <input type="text" value="${escapeHtml(b.comments || '')}" oninput="updateBid(${i}, 'comments', this.value, true)" onchange="updateBid(${i}, 'comments', this.value)" class="w-full min-w-[140px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </td>
+            <td class="px-1.5 py-1.5">
+              <input type="text" value="${escapeHtml(b.completionQty ?? '')}" oninput="updateBid(${i}, 'completionQty', this.value, true)" onchange="updateBid(${i}, 'completionQty', this.value)" class="w-14 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </td>
+            <td class="px-1.5 py-1.5">
+              <input type="text" value="${escapeHtml(b.completionComments || '')}" oninput="updateBid(${i}, 'completionComments', this.value, true)" onchange="updateBid(${i}, 'completionComments', this.value)" class="w-full min-w-[150px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </td>
+            <td class="px-1.5 py-1.5 text-center no-print">
+              ${b.isCustom ? `<button type="button" onclick="deleteBid(${i})" title="Delete row" class="w-7 h-7 inline-flex items-center justify-center rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold">✕</button>` : ''}
+            </td>
           </tr>
         `;
       }).join('');
+
+      if (cGrandEl) cGrandEl.textContent = fmtMoney(contractorTotal);
+      if (clGrandEl) clGrandEl.textContent = fmtMoney(clientTotal);
+      if (cGrandBotEl) cGrandBotEl.textContent = fmtMoney(contractorTotal);
+      if (clGrandBotEl) clGrandBotEl.textContent = fmtMoney(clientTotal);
     }
 
-    window.updateBid = (idx, key, val) => {
+    function refreshBidTotalsOnly() {
+      const wo = getSelectedWo();
+      if (!wo || !Array.isArray(wo.bids)) return;
+      let cGrand = 0;
+      let clGrand = 0;
+      wo.bids.forEach((b, i) => {
+        const qty = Number(b.qty) || 0;
+        const cLine = qty * (Number(b.contractorCost) || 0);
+        const clLine = qty * (Number(b.unitPrice) || 0);
+        cGrand += cLine;
+        clGrand += clLine;
+        const cEl = document.getElementById('bidCTotal_' + i);
+        const clEl = document.getElementById('bidClTotal_' + i);
+        if (cEl) cEl.value = qty ? fmtMoney(cLine) : '';
+        if (clEl) clEl.value = qty ? fmtMoney(clLine) : '';
+      });
+      const cGrandEl = document.getElementById('ppwBidContractorGrandTotal');
+      const clGrandEl = document.getElementById('ppwBidClientGrandTotal');
+      const cGrandBotEl = document.getElementById('ppwBidContractorGrandTotalBottom');
+      const clGrandBotEl = document.getElementById('ppwBidClientGrandTotalBottom');
+      if (cGrandEl) cGrandEl.textContent = fmtMoney(cGrand);
+      if (clGrandEl) clGrandEl.textContent = fmtMoney(clGrand);
+      if (cGrandBotEl) cGrandBotEl.textContent = fmtMoney(cGrand);
+      if (clGrandBotEl) clGrandBotEl.textContent = fmtMoney(clGrand);
+    }
+
+    window.updateBid = (idx, key, val, skipRender = false) => {
       const wo = getSelectedWo();
       if (!wo || !wo.bids[idx]) return;
       wo.bids[idx][key] = val;
-      saveToCloud();
-      renderBids();
+      scheduleAutoSync(600);
+      if (skipRender) {
+        refreshBidTotalsOnly();
+      } else {
+        renderBids();
+      }
     };
+
     window.deleteBid = (idx) => {
       const wo = getSelectedWo();
-      if (!wo) return;
+      if (!wo || !Array.isArray(wo.bids)) return;
       wo.bids.splice(idx, 1);
-      saveToCloud();
+      saveLocal();
       renderBids();
     };
+
     document.getElementById('addBidBtn')?.addEventListener('click', () => {
       const wo = getSelectedWo();
       if (!wo) return;
-      if (!Array.isArray(wo.bids)) wo.bids = [];
-      wo.bids.push({ category: 'Securing', description: '', uom: 'EA', qty: 1, unitPrice: 0, contractorCost: 0, status: 'Pending' });
-      saveToCloud();
+      ensurePpwBidDefaults(wo);
+      wo.bids.push({
+        item: '',
+        checked: false,
+        isCustom: true,
+        qty: '',
+        contractorCost: '',
+        unitPrice: '',
+        comments: '',
+        completionQty: '',
+        completionComments: ''
+      });
+      saveLocal();
       renderBids();
     });
+
+    document.getElementById('bidSheetNotes')?.addEventListener('input', (e) => {
+      const wo = getSelectedWo();
+      if (wo) { wo.bidSheetNotes = e.target.value; scheduleAutoSync(600); }
+    });
+
+    document.getElementById('bidSheetHeading')?.addEventListener('input', (e) => {
+      const wo = getSelectedWo();
+      if (wo) { wo.bidSheetHeading = e.target.value; scheduleAutoSync(600); }
+    });
+
+    async function saveBidSheetToCloud() {
+      const wo = getSelectedWo();
+      if (!wo) return;
+      saveToCloud();
+      if (authSession && authSession.token) {
+        try {
+          await fetch(CLOUD_SYNC_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'save_bids',
+              token: authSession.token,
+              woId: wo.id,
+              bids: wo.bids || [],
+              bidSheetNotes: wo.bidSheetNotes || '',
+              bidSheetHeading: wo.bidSheetHeading || ''
+            })
+          });
+        } catch (_) {}
+      }
+      toast('Bid sheet saved.', 'success');
+    }
+
+    document.getElementById('bidSaveBtn')?.addEventListener('click', saveBidSheetToCloud);
+
+    document.getElementById('bidCancelBtn')?.addEventListener('click', () => {
+      loadLocal();
+      renderBids();
+      toast('Reverted unsaved bid changes.');
+    });
+
+    function printBidSheet(mode) {
+      const wo = getSelectedWo();
+      if (!wo) return;
+      const isClient = mode === 'client';
+      const heading = wo.bidSheetHeading || (isClient ? 'Client Bid Sheet' : 'Contractor Bid Sheet');
+      const rows = (wo.bids || []).filter(b => Number(b.qty) > 0 || b.checked || b.completionQty || b.comments || b.completionComments);
+      let grand = 0;
+
+      const htmlRows = rows.map(b => {
+        const qty = Number(b.qty) || 0;
+        const price = isClient ? (Number(b.unitPrice) || 0) : (Number(b.contractorCost) || 0);
+        const total = qty * price;
+        grand += total;
+        return `
+          <tr>
+            <td style="text-align:center">${b.checked ? '&#9745;' : '&#9744;'}</td>
+            <td>${escapeHtml(b.item || '')}</td>
+            <td style="text-align:right">${qty || ''}</td>
+            <td style="text-align:right">${fmtMoney(price)}</td>
+            <td style="text-align:right">${fmtMoney(total)}</td>
+            <td>${escapeHtml(b.comments || '')}</td>
+            <td style="text-align:right">${escapeHtml(b.completionQty ?? '')}</td>
+            <td>${escapeHtml(b.completionComments || '')}</td>
+          </tr>`;
+      }).join('');
+
+      const win = window.open('', '_blank');
+      if (!win) return;
+      win.document.write(`
+        <html><head><title>${escapeHtml(heading)}</title>
+        <style>
+          body{font-family:Arial,Helvetica,sans-serif;padding:20px;color:#222}
+          table{width:100%;border-collapse:collapse}
+          th,td{border:1px solid #999;padding:6px 8px;font-size:11px;vertical-align:top}
+          th{background:#d6d6d6;text-align:center}
+          .meta{font-size:12px;margin-bottom:12px;color:#444}
+          .totals{margin-top:10px;text-align:right;font-weight:bold;font-size:13px}
+          .notes{margin-top:12px;font-size:12px}
+        </style></head>
+        <body>
+          <h2 style="margin:0 0 4px">${escapeHtml(heading)}</h2>
+          <div class="meta">
+            <strong>WO#:</strong> ${escapeHtml(wo.woNumber || '')} &nbsp;|&nbsp;
+            <strong>Address:</strong> ${escapeHtml(wo.address || '')} &nbsp;|&nbsp;
+            <strong>View:</strong> ${isClient ? 'Client' : 'Contractor'}
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th rowspan="2" style="width:28px"></th>
+                <th rowspan="2" style="text-align:left">ITEM/DESCRIPTION</th>
+                <th colspan="4">Bid Info (${isClient ? 'CLIENT' : 'CONTRACTOR'})</th>
+                <th colspan="2">Completion Info</th>
+              </tr>
+              <tr>
+                <th>QTY</th>
+                <th>PRICE</th>
+                <th>TOTAL</th>
+                <th>COMMENTS</th>
+                <th>QTY</th>
+                <th>COMMENTS</th>
+              </tr>
+            </thead>
+            <tbody>${htmlRows}</tbody>
+          </table>
+          <div class="totals">Total: ${fmtMoney(grand)}</div>
+          ${wo.bidSheetNotes ? `<div class="notes"><strong>Comments/Notes:</strong> ${escapeHtml(wo.bidSheetNotes)}</div>` : ''}
+          ${wo.bidSheetHeading ? `<div class="notes"><strong>Client Bid Sheet Heading:</strong> ${escapeHtml(wo.bidSheetHeading)}</div>` : ''}
+        </body></html>
+      `);
+      win.document.close();
+      win.print();
+    }
+
+    function downloadBidSheetJpg(mode) {
+      const wo = getSelectedWo();
+      if (!wo) return;
+      const isClient = mode === 'client';
+      const heading = wo.bidSheetHeading || (isClient ? 'Client Bid Sheet' : 'Contractor Bid Sheet');
+      const rows = (wo.bids || []).filter(b => Number(b.qty) > 0 || b.checked || b.completionQty || b.comments || b.completionComments);
+
+      const width = 1220;
+      const rowH = 30;
+      const headerTop = 92;
+      const height = Math.max(360, headerTop + 56 + rows.length * rowH + 120);
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 20px Arial, sans-serif';
+      ctx.fillText(heading, 24, 36);
+      ctx.font = '12px Arial, sans-serif';
+      ctx.fillStyle = '#475569';
+      ctx.fillText(`WO#: ${wo.woNumber || ''}   |   Address: ${wo.address || ''}   |   ${isClient ? 'Client' : 'Contractor'}`, 24, 62);
+
+      const cols = [
+        { label: '', x: 24, w: 34 },
+        { label: 'ITEM/DESCRIPTION', x: 58, w: 230 },
+        { label: 'QTY', x: 288, w: 62 },
+        { label: 'PRICE', x: 350, w: 92 },
+        { label: 'TOTAL', x: 442, w: 98 },
+        { label: 'COMMENTS', x: 540, w: 250 },
+        { label: 'COMP QTY', x: 790, w: 82 },
+        { label: 'COMP COMMENTS', x: 872, w: 324 }
+      ];
+
+      ctx.fillStyle = '#d6d6d6';
+      ctx.fillRect(24, headerTop, width - 48, 32);
+      ctx.strokeStyle = '#9e9e9e';
+      ctx.strokeRect(24, headerTop, width - 48, 32);
+      ctx.fillStyle = '#222222';
+      ctx.font = 'bold 11px Arial, sans-serif';
+      cols.forEach(c => {
+        ctx.strokeRect(c.x, headerTop, c.w, 32);
+        if (c.label) ctx.fillText(c.label, c.x + 6, headerTop + 20);
+      });
+
+      let y = headerTop + 32;
+      let grand = 0;
+      rows.forEach((b, idx) => {
+        const qty = Number(b.qty) || 0;
+        const price = isClient ? (Number(b.unitPrice) || 0) : (Number(b.contractorCost) || 0);
+        const total = qty * price;
+        grand += total;
+
+        ctx.fillStyle = idx % 2 === 1 ? '#e5e7eb' : '#ffffff';
+        ctx.fillRect(24, y, width - 48, rowH);
+        ctx.strokeStyle = '#bdbdbd';
+        ctx.strokeRect(24, y, width - 48, rowH);
+
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '12px Arial, sans-serif';
+        const vals = [
+          b.checked ? '✓' : '',
+          String(b.item || '').slice(0, 32),
+          qty ? String(qty) : '',
+          fmtMoney(price),
+          fmtMoney(total),
+          String(b.comments || '').slice(0, 34),
+          String(b.completionQty ?? '').slice(0, 10),
+          String(b.completionComments || '').slice(0, 44)
+        ];
+        cols.forEach((c, ci) => {
+          ctx.strokeRect(c.x, y, c.w, rowH);
+          ctx.fillText(vals[ci], c.x + 6, y + 19);
+        });
+        y += rowH;
+      });
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 14px Arial, sans-serif';
+      ctx.fillText(`Total: ${fmtMoney(grand)}`, 442, y + 28);
+
+      if (wo.bidSheetNotes) {
+        ctx.font = 'bold 12px Arial, sans-serif';
+        ctx.fillText('Comments/Notes:', 24, y + 58);
+        ctx.font = '12px Arial, sans-serif';
+        ctx.fillText(String(wo.bidSheetNotes).slice(0, 140), 145, y + 58);
+      }
+      if (wo.bidSheetHeading) {
+        ctx.font = 'bold 12px Arial, sans-serif';
+        ctx.fillText('Client Bid Sheet Heading:', 24, y + 82);
+        ctx.font = '12px Arial, sans-serif';
+        ctx.fillText(String(wo.bidSheetHeading).slice(0, 130), 195, y + 82);
+      }
+
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/jpeg', 0.92);
+      a.download = `${wo.woNumber || 'WO'}_${isClient ? 'Client' : 'Contractor'}_BidSheet.jpg`;
+      a.click();
+      toast(`Downloaded ${isClient ? 'Client' : 'Contractor'} Bid Sheet JPG.`, 'success');
+    }
+
+    document.getElementById('bidPrintContractorBtn')?.addEventListener('click', () => printBidSheet('contractor'));
+    document.getElementById('bidPrintContractorJpgBtn')?.addEventListener('click', () => downloadBidSheetJpg('contractor'));
+    document.getElementById('bidPrintClientBtn')?.addEventListener('click', () => printBidSheet('client'));
+    document.getElementById('bidPrintClientJpgBtn')?.addEventListener('click', () => downloadBidSheetJpg('client'));
 
     // PPW INVOICES
     function renderInvoices() {
       const wo = getSelectedWo();
       const tbody = document.getElementById('invoicesTableBody');
-      const summary = document.getElementById('invoiceSummaryText');
+      const sumEl = document.getElementById('invoiceSummaryText');
       if (!wo || !tbody) return;
-      if (!Array.isArray(wo.invoices)) wo.invoices = [];
+      const items = Array.isArray(wo.invoices) ? wo.invoices : [];
+      let billed = 0, paid = 0, cost = 0;
 
-      let billed = 0;
-      let paid = 0;
-      let cost = 0;
-      wo.invoices.forEach(inv => {
+      tbody.innerHTML = items.map((inv, i) => {
         const qty = Number(inv.qty) || 1;
-        const amt = qty * (Number(inv.unitPrice) || 0);
-        billed += amt;
-        if (inv.status === 'Paid') paid += amt;
-        cost += qty * (Number(inv.contractorCost) || 0);
-      });
-      if (summary) {
-        summary.textContent = `Billed: ${fmtMoney(billed)} • Paid: ${fmtMoney(paid)} • Cost: ${fmtMoney(cost)} • Margin: ${fmtMoney(billed - cost)}`;
-      }
+        const unitPrice = Number(inv.unitPrice != null ? inv.unitPrice : inv.amount) || 0;
+        const cCost = Number(inv.contractorCost) || 0;
+        const lineTotal = qty * unitPrice;
+        billed += lineTotal;
+        cost += qty * cCost;
+        if (inv.status === 'Paid') paid += lineTotal;
 
-      if (!wo.invoices.length) {
-        tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-6 text-center text-slate-400">No invoice items yet. Click "+ Add Invoice Item".</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = wo.invoices.map((inv, i) => {
-        const qty = Number(inv.qty) || 1;
-        const total = qty * (Number(inv.unitPrice) || 0);
         return `
           <tr class="hover:bg-slate-50">
             <td class="px-3 py-2">
@@ -1196,51 +1625,70 @@
               </select>
             </td>
             <td class="px-3 py-2">
-              <input type="text" value="${escapeHtml(inv.description || '')}" onchange="updateInvoice(${i}, 'description', this.value)" placeholder="Description / Inv#..." class="w-full min-w-[160px] px-2 py-1 rounded-lg border border-slate-200 text-xs" />
+              <input type="text" value="${escapeHtml(inv.description || inv.item || '')}" onchange="updateInvoice(${i}, 'description', this.value)" class="w-full min-w-[140px] px-2 py-1 rounded-lg border border-slate-200 text-xs" />
             </td>
-            <td class="px-3 py-2"><input type="date" value="${escapeHtml(inv.dueDate || wo.dueDate || '')}" onchange="updateInvoice(${i}, 'dueDate', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 text-xs" /></td>
+            <td class="px-3 py-2">
+              <input type="date" value="${escapeHtml(inv.dueDate || wo.dueDate || '')}" onchange="updateInvoice(${i}, 'dueDate', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 text-xs" />
+            </td>
             <td class="px-3 py-2">
               <select onchange="updateInvoice(${i}, 'uom', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white">
                 ${UOM_OPTIONS.map(u => `<option value="${u}" ${inv.uom === u ? 'selected' : ''}>${u}</option>`).join('')}
               </select>
             </td>
-            <td class="px-3 py-2"><input type="number" step="0.01" value="${escapeHtml(inv.qty ?? 1)}" onchange="updateInvoice(${i}, 'qty', Number(this.value))" class="w-16 px-2 py-1 rounded-lg border border-slate-200 text-xs" /></td>
-            <td class="px-3 py-2"><input type="number" step="0.01" value="${escapeHtml(inv.unitPrice ?? 0)}" onchange="updateInvoice(${i}, 'unitPrice', Number(this.value))" class="w-20 px-2 py-1 rounded-lg border border-slate-200 text-xs" /></td>
-            <td class="px-3 py-2"><input type="number" step="0.01" value="${escapeHtml(inv.contractorCost ?? 0)}" onchange="updateInvoice(${i}, 'contractorCost', Number(this.value))" class="w-20 px-2 py-1 rounded-lg border border-slate-200 text-xs" /></td>
-            <td class="px-3 py-2 text-right font-bold text-slate-900 whitespace-nowrap">${fmtMoney(total)}</td>
+            <td class="px-3 py-2">
+              <input type="number" step="any" value="${qty}" onchange="updateInvoice(${i}, 'qty', this.value)" class="w-16 px-2 py-1 rounded-lg border border-slate-200 text-xs" />
+            </td>
+            <td class="px-3 py-2">
+              <input type="number" step="0.01" value="${unitPrice}" onchange="updateInvoice(${i}, 'unitPrice', this.value)" class="w-20 px-2 py-1 rounded-lg border border-slate-200 text-xs" />
+            </td>
+            <td class="px-3 py-2">
+              <input type="number" step="0.01" value="${cCost}" onchange="updateInvoice(${i}, 'contractorCost', this.value)" class="w-20 px-2 py-1 rounded-lg border border-slate-200 text-xs" />
+            </td>
+            <td class="px-3 py-2 text-right font-bold text-slate-900 whitespace-nowrap">${fmtMoney(lineTotal)}</td>
             <td class="px-3 py-2">
               <select onchange="updateInvoice(${i}, 'status', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white">
                 ${INVOICE_STATUSES.map(s => `<option value="${s}" ${inv.status === s ? 'selected' : ''}>${s}</option>`).join('')}
               </select>
             </td>
-            <td class="px-3 py-2 text-right no-print"><button type="button" onclick="deleteInvoice(${i})" class="text-rose-500 font-bold hover:text-rose-700">✕</button></td>
+            <td class="px-3 py-2 text-right no-print">
+              <button type="button" onclick="deleteInvoice(${i})" class="text-rose-500 font-bold hover:text-rose-700">✕</button>
+            </td>
           </tr>
         `;
       }).join('');
+
+      if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-6 text-center text-slate-400">No invoice items yet.</td></tr>';
+      }
+      if (sumEl) {
+        sumEl.textContent = `Billed: ${fmtMoney(billed)} • Paid: ${fmtMoney(paid)} • Cost: ${fmtMoney(cost)} • Margin: ${fmtMoney(billed - cost)}`;
+      }
     }
 
     window.updateInvoice = (idx, key, val) => {
       const wo = getSelectedWo();
-      if (!wo || !wo.invoices[idx]) return;
+      if (!wo || !wo.invoices || !wo.invoices[idx]) return;
       wo.invoices[idx][key] = val;
       saveToCloud();
       renderInvoices();
       renderDashboard();
     };
+
     window.deleteInvoice = (idx) => {
       const wo = getSelectedWo();
-      if (!wo) return;
+      if (!wo || !Array.isArray(wo.invoices)) return;
       wo.invoices.splice(idx, 1);
       saveToCloud();
       renderInvoices();
       renderDashboard();
     };
+
     document.getElementById('addInvoiceBtn')?.addEventListener('click', () => {
       const wo = getSelectedWo();
       if (!wo) return;
       if (!Array.isArray(wo.invoices)) wo.invoices = [];
       wo.invoices.push({
-        category: 'Securing',
+        category: PPW_CATEGORIES[0],
         description: '',
         dueDate: wo.dueDate || new Date().toISOString().slice(0, 10),
         uom: 'EA',
@@ -1254,178 +1702,118 @@
       renderDashboard();
     });
 
-    // PHOTOS (POST-REFRESH PERSISTENT + BULK LABEL + ZIP)
-    function getPhotoPreviewCandidates(photo) {
-      const urls = [];
-      const cached = photoMemoryCache.get(photo.id);
-      if (cached) urls.push(cached);
-      if (photo.thumbDataUrl) urls.push(photo.thumbDataUrl);
-      if (photo.thumbnailUrl) urls.push(photo.thumbnailUrl);
-      if (photo.driveId) {
-        urls.push(`https://drive.google.com/thumbnail?id=${encodeURIComponent(photo.driveId)}&sz=w1600`);
-        urls.push(`https://lh3.googleusercontent.com/d/${encodeURIComponent(photo.driveId)}=w1600`);
-      }
-      if (photo.viewUrl) urls.push(photo.viewUrl);
-      return [...new Set(urls.filter(Boolean))];
-    }
-
-    async function hydrateSelectedWoPhotos() {
-      const wo = getSelectedWo();
-      if (!wo || !Array.isArray(wo.photos) || !wo.photos.length) return;
-      let changed = false;
-      for (const p of wo.photos) {
-        if (!photoMemoryCache.has(p.id)) {
-          const idbData = await getMediaBlob(p.id);
-          if (idbData) {
-            photoMemoryCache.set(p.id, idbData);
-            changed = true;
-            continue;
-          }
-        }
-        if (!p.thumbDataUrl && !photoMemoryCache.has(p.id) && p.driveId && authSession && authSession.token) {
-          try {
-            const proxyRes = await jsonpRequest({
-              action: 'get_file',
-              token: authSession.token,
-              fileId: p.driveId
-            });
-            if (proxyRes && proxyRes.ok && proxyRes.dataUrl) {
-              await putMediaBlob(p.id, proxyRes.dataUrl, proxyRes.mimeType, p.name);
-              const thumb = await createCompactThumbDataUrl(proxyRes.dataUrl, 320, 0.6);
-              if (thumb && thumb.length < 35000) p.thumbDataUrl = thumb;
-              changed = true;
-            }
-          } catch (_) {}
-        }
-      }
-      if (changed) {
-        saveLocal();
-        renderPhotos();
-      }
-    }
-
+    // PHOTOS (Persistent IndexedDB + Thumbnails + Drive Sync)
     function renderPhotos() {
       const wo = getSelectedWo();
       const grid = document.getElementById('woPhotosGrid');
-      const summary = document.getElementById('photoSummaryText');
+      const sumEl = document.getElementById('photoSummaryText');
       if (!wo || !grid) return;
-      if (!Array.isArray(wo.photos)) wo.photos = [];
+      const allPhotos = Array.isArray(wo.photos) ? wo.photos : [];
+      const filtered = photoFilter === 'ALL' ? allPhotos : allPhotos.filter(p => (p.tag || 'Before') === photoFilter);
 
-      const filtered = photoFilter === 'ALL'
-        ? wo.photos
-        : wo.photos.filter(p => (p.tag || 'Before') === photoFilter);
-
-      if (summary) {
-        summary.textContent = `${wo.photos.length} photo(s) total • Showing ${filtered.length} (${photoFilter})`;
+      if (sumEl) {
+        sumEl.textContent = `${allPhotos.length} photo(s) • Persists across refresh via IndexedDB, thumbnail backup & Drive`;
       }
 
       if (!filtered.length) {
-        grid.innerHTML = '<div class="col-span-full py-8 text-center text-xs text-slate-400">No photos in this view yet.</div>';
+        grid.innerHTML = '<div class="col-span-full py-8 text-center text-xs text-slate-400">No photos in this filter yet.</div>';
         return;
       }
 
       grid.innerHTML = filtered.map(p => {
-        const candidates = getPhotoPreviewCandidates(p);
-        const primarySrc = candidates[0] || '';
-        const checked = selectedPhotoIds.has(p.id) ? 'checked' : '';
-        const badge = p.driveId ? 'Drive' : 'Local';
+        const checked = selectedPhotoIds.has(p.id);
+        const src = photoMemoryCache.get(p.id) || p.thumbDataUrl || p.thumbnailUrl || p.viewUrl || '';
         return `
-          <div class="group relative rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex flex-col">
-            <div class="relative aspect-square bg-slate-100 flex items-center justify-center overflow-hidden">
-              ${primarySrc
-                ? `<img src="${escapeHtml(primarySrc)}" alt="${escapeHtml(p.name || 'Photo')}" loading="lazy" data-photo-id="${escapeHtml(p.id)}" onerror="handlePhotoImgError(this)" class="w-full h-full object-cover" />`
-                : `<div class="p-3 text-center"><p class="text-xs font-bold text-slate-500">Preview unavailable</p><p class="text-[10px] text-slate-400 mt-0.5">Re-upload or sync</p></div>`
-              }
-              <input type="checkbox" ${checked} onchange="togglePhotoSelect('${escapeHtml(p.id)}', this.checked)" class="absolute top-2 left-2 w-4 h-4 rounded accent-emerald-600 cursor-pointer" />
-              <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/80 text-white">${escapeHtml(p.tag || 'Before')}</span>
+          <div class="relative rounded-xl border ${checked ? 'border-emerald-500 ring-2 ring-emerald-500/30' : 'border-slate-200'} bg-slate-50 overflow-hidden">
+            <div class="aspect-square bg-slate-200 overflow-hidden">
+              <img data-photo-id="${escapeHtml(p.id)}" src="${escapeHtml(src)}" alt="${escapeHtml(p.name || 'photo')}" class="w-full h-full object-cover" />
             </div>
-            <div class="px-2.5 py-2 bg-white flex items-center justify-between gap-1 text-[11px]">
-              <span class="truncate font-semibold text-slate-700">${escapeHtml(p.name || 'photo.jpg')}</span>
-              <span class="shrink-0 font-bold ${p.driveId ? 'text-emerald-600' : 'text-amber-600'}">${badge}</span>
+            <label class="absolute top-2 left-2 bg-white/90 rounded-lg px-1.5 py-1 flex items-center gap-1 text-[10px] font-bold shadow-sm cursor-pointer">
+              <input type="checkbox" ${checked ? 'checked' : ''} onchange="togglePhotoSelect('${escapeHtml(p.id)}', this.checked)" class="w-3.5 h-3.5 accent-emerald-600" />
+              <span>${escapeHtml(p.tag || 'Before')}</span>
+            </label>
+            <div class="p-2 flex items-center justify-between gap-1 text-[10px]">
+              <span class="truncate text-slate-700 font-medium">${escapeHtml(p.name || p.id)}</span>
+              ${p.openUrl ? `<a href="${escapeHtml(p.openUrl)}" target="_blank" class="text-emerald-600 font-bold shrink-0">Drive</a>` : ''}
             </div>
           </div>
         `;
       }).join('');
     }
 
-    window.handlePhotoImgError = async function(imgEl) {
-      const photoId = imgEl.dataset.photoId;
+    async function hydrateSelectedWoPhotos() {
       const wo = getSelectedWo();
-      const photo = wo && (wo.photos || []).find(p => p.id === photoId);
-      if (!photo) {
-        imgEl.outerHTML = '<div class="p-3 text-center"><p class="text-xs font-bold text-slate-500">Preview unavailable</p></div>';
-        return;
+      if (!wo || !Array.isArray(wo.photos)) return;
+      for (const p of wo.photos) {
+        const imgEl = document.querySelector(`img[data-photo-id="${CSS.escape(p.id)}"]`);
+        let src = await getMediaBlob(p.id);
+        if (!src && p.driveId && authSession && authSession.token) {
+          try {
+            const proxyRes = await jsonpRequest({ action: 'get_file', token: authSession.token, fileId: p.driveId });
+            if (proxyRes && proxyRes.ok && proxyRes.dataUrl) {
+              src = proxyRes.dataUrl;
+              await putMediaBlob(p.id, src, proxyRes.mimeType, p.name);
+            }
+          } catch (_) {}
+        }
+        if (!src) src = p.thumbDataUrl || p.thumbnailUrl || p.viewUrl || '';
+        if (imgEl && src && imgEl.src !== src) imgEl.src = src;
       }
-      const candidates = getPhotoPreviewCandidates(photo);
-      const nextIdx = Number(imgEl.dataset.candIdx || '0') + 1;
-      if (nextIdx < candidates.length) {
-        imgEl.dataset.candIdx = String(nextIdx);
-        imgEl.src = candidates[nextIdx];
-        return;
-      }
-      if (!imgEl.dataset.proxyTried && photo.driveId && authSession && authSession.token) {
-        imgEl.dataset.proxyTried = '1';
-        try {
-          const proxyRes = await jsonpRequest({ action: 'get_file', token: authSession.token, fileId: photo.driveId });
-          if (proxyRes && proxyRes.ok && proxyRes.dataUrl) {
-            await putMediaBlob(photo.id, proxyRes.dataUrl, proxyRes.mimeType, photo.name);
-            imgEl.src = proxyRes.dataUrl;
-            return;
+    }
+
+    function stampPhotoDataUrlWithDate(dataUrl, dateStr, woLabel) {
+      return new Promise((resolve) => {
+        const cleanDate = String(dateStr || '').trim();
+        if (!cleanDate) return resolve(dataUrl);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const fontSize = Math.max(18, Math.round(img.width * 0.024));
+            const pad = Math.round(fontSize * 0.55);
+            const text = woLabel ? `${woLabel} • ${cleanDate}` : cleanDate;
+            const boxH = fontSize + pad * 2;
+            ctx.fillStyle = 'rgba(15,23,42,0.72)';
+            ctx.fillRect(0, img.height - boxH, img.width, boxH);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${fontSize}px Inter, Arial, sans-serif`;
+            ctx.fillText(text, pad, img.height - pad - 3);
+            resolve(canvas.toDataURL('image/jpeg', 0.9));
+          } catch (_) {
+            resolve(dataUrl);
           }
-        } catch (_) {}
-      }
-      imgEl.outerHTML = '<div class="p-3 text-center"><p class="text-xs font-bold text-slate-500">Preview unavailable</p><p class="text-[10px] text-slate-400 mt-0.5">Re-upload or export ref</p></div>';
-    };
-
-    window.togglePhotoSelect = (id, checked) => {
-      if (checked) selectedPhotoIds.add(id);
-      else selectedPhotoIds.delete(id);
-    };
-
-    document.querySelectorAll('.photo-filter-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        photoFilter = btn.dataset.photoFilter || 'ALL';
-        document.querySelectorAll('.photo-filter-btn').forEach(b => {
-          b.className = b === btn
-            ? 'photo-filter-btn px-3 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white'
-            : 'photo-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700';
-        });
-        renderPhotos();
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
       });
-    });
-
-    window.labelSelectedPhotos = (tag) => {
-      const wo = getSelectedWo();
-      if (!wo || !selectedPhotoIds.size) {
-        toast('Select one or more photos first.', 'error');
-        return;
-      }
-      (wo.photos || []).forEach(p => {
-        if (selectedPhotoIds.has(p.id)) p.tag = tag;
-      });
-      saveToCloud();
-      renderPhotos();
-      toast(`Labeled ${selectedPhotoIds.size} photo(s) as ${tag}.`, 'success');
-    };
+    }
 
     document.getElementById('woPhotoUploadInput')?.addEventListener('change', async (e) => {
       const wo = getSelectedWo();
       if (!wo) return;
       if (!Array.isArray(wo.photos)) wo.photos = [];
       const tag = document.getElementById('photoTagSelect')?.value || 'Before';
+      const stampEnabled = Boolean(document.getElementById('photoStampEnabledInput')?.checked);
+      const stampDateVal = (document.getElementById('photoStampDateInput')?.value || new Date().toISOString().slice(0, 10)).trim();
       const files = Array.from(e.target.files || []);
       for (const file of files) {
         const id = 'photo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-        const dataUrl = await readFileAsDataUrl(file);
+        const rawDataUrl = await readFileAsDataUrl(file);
+        const dataUrl = stampEnabled ? await stampPhotoDataUrlWithDate(rawDataUrl, stampDateVal, wo.woNumber || '') : rawDataUrl;
         const thumbDataUrl = await createCompactThumbDataUrl(dataUrl, 320, 0.6);
-        await putMediaBlob(id, dataUrl, file.type, file.name);
+        await putMediaBlob(id, dataUrl, 'image/jpeg', file.name);
 
         const photoRec = {
           id,
           name: file.name,
           size: file.size,
-          type: file.type || 'image/jpeg',
+          type: 'image/jpeg',
           tag,
+          stampedDate: stampEnabled ? stampDateVal : '',
           thumbDataUrl: thumbDataUrl && thumbDataUrl.length < 35000 ? thumbDataUrl : '',
           driveId: '',
           viewUrl: '',
@@ -1433,7 +1821,7 @@
           openUrl: ''
         };
 
-        const up = await uploadFileToDrive({ name: file.name, type: file.type || 'image/jpeg', dataUrl });
+        const up = await uploadFileToDrive({ name: file.name, type: 'image/jpeg', dataUrl });
         if (up && up.ok) {
           photoRec.driveId = up.id || '';
           photoRec.viewUrl = up.viewUrl || '';
@@ -1442,58 +1830,158 @@
         }
         wo.photos.push(photoRec);
       }
-      saveToCloud();
+      await saveToCloud();
       renderPhotos();
-      toast(`Uploaded ${files.length} photo(s).`, 'success');
+      toast(`Uploaded ${files.length} photo(s) & synced to Drive/Sheet.`, 'success');
       e.target.value = '';
     });
-
-    async function resolvePhotoDataUrlForZip(photo) {
-      const idb = await getMediaBlob(photo.id);
-      if (idb) return idb;
-      if (photo.driveId && authSession && authSession.token) {
-        try {
-          const proxyRes = await jsonpRequest({ action: 'get_file', token: authSession.token, fileId: photo.driveId });
-          if (proxyRes && proxyRes.ok && proxyRes.dataUrl) {
-            await putMediaBlob(photo.id, proxyRes.dataUrl, proxyRes.mimeType, photo.name);
-            return proxyRes.dataUrl;
-          }
-        } catch (_) {}
-      }
-      if (photo.thumbDataUrl) return photo.thumbDataUrl;
-      return '';
+    // Invoice Report View (Completed & Submitted Orders: Client & Vendor Totals)
+    function isCompleteOrSubmittedStatus(status) {
+      const s = String(status || '').trim().toLowerCase();
+      return s === 'completed' || s === 'submitted' || s === 'closed' || s === 'invoiced';
     }
 
-    document.getElementById('downloadSelectedPhotosBtn')?.addEventListener('click', async () => {
-      const wo = getSelectedWo();
-      if (!wo) return;
-      const targets = (wo.photos || []).filter(p => selectedPhotoIds.has(p.id));
-      if (!targets.length) {
-        toast('Select photos to download.', 'error');
+    function getOrderClientAndVendorTotals(wo) {
+      const invoices = Array.isArray(wo.invoices) ? wo.invoices : [];
+      let clientTotal = 0;
+      let vendorTotal = 0;
+      invoices.forEach(inv => {
+        const qty = Number(inv.qty) || 1;
+        const unitPrice = Number(inv.unitPrice != null ? inv.unitPrice : inv.amount) || 0;
+        const cCost = Number(inv.contractorCost) || 0;
+        clientTotal += qty * unitPrice;
+        vendorTotal += qty * cCost;
+      });
+      if (clientTotal === 0 && vendorTotal === 0 && Array.isArray(wo.bids)) {
+        wo.bids.forEach(b => {
+          const qty = Number(b.qty) || 0;
+          clientTotal += qty * (Number(b.unitPrice) || 0);
+          vendorTotal += qty * (Number(b.contractorCost) || 0);
+        });
+      }
+      return { clientTotal, vendorTotal };
+    }
+
+    function getFilteredInvoiceReportRows() {
+      const filterEl = document.getElementById('calInvStatusFilter');
+      const statusFilter = filterEl ? filterEl.value : 'DONE_SUBMITTED';
+      const dateFrom = (document.getElementById('calInvDateFrom')?.value || '').trim();
+      const dateTo = (document.getElementById('calInvDateTo')?.value || '').trim();
+
+      const rows = [];
+      let totalClient = 0;
+      let totalVendor = 0;
+
+      (state.workOrders || []).forEach(wo => {
+        const status = wo.status || 'New';
+        const sLower = status.trim().toLowerCase();
+        if (statusFilter === 'DONE_SUBMITTED' && !isCompleteOrSubmittedStatus(status)) return;
+        if (statusFilter === 'Completed' && sLower !== 'completed' && sLower !== 'closed') return;
+        if (statusFilter === 'Submitted' && sLower !== 'submitted' && sLower !== 'invoiced') return;
+
+        const orderDate = String(wo.dueDate || '').slice(0, 10);
+        if (dateFrom && (!orderDate || orderDate < dateFrom)) return;
+        if (dateTo && (!orderDate || orderDate > dateTo)) return;
+
+        const { clientTotal, vendorTotal } = getOrderClientAndVendorTotals(wo);
+        totalClient += clientTotal;
+        totalVendor += vendorTotal;
+
+        rows.push({
+          woId: wo.id,
+          woNumber: wo.woNumber || wo.id || 'WO',
+          address: wo.address || '',
+          date: orderDate,
+          status,
+          clientTotal,
+          vendorTotal
+        });
+      });
+
+      rows.sort((a, b) => String(a.date || '9999-99-99').localeCompare(String(b.date || '9999-99-99')));
+      return { rows, totalClient, totalVendor };
+    }
+
+    function renderInvoiceReport() {
+      const tbody = document.getElementById('calInvTableBody');
+      if (!tbody) return;
+      const { rows, totalClient, totalVendor } = getFilteredInvoiceReportRows();
+      const dateFrom = (document.getElementById('calInvDateFrom')?.value || '').trim();
+      const dateTo = (document.getElementById('calInvDateTo')?.value || '').trim();
+
+      const rangeEl = document.getElementById('invReportDateRangeText');
+      if (rangeEl) {
+        const fromTxt = dateFrom || 'Start';
+        const toTxt = dateTo || 'End';
+        rangeEl.textContent = (dateFrom || dateTo) ? `Date Range: ${fromTxt} to ${toTxt}` : 'All dates • Completed & Submitted';
+      }
+
+      document.getElementById('invReportTotalBilled').textContent = fmtMoney(totalClient);
+      document.getElementById('invReportTotalVendor').textContent = fmtMoney(totalVendor);
+      document.getElementById('invReportOutstanding').textContent = fmtMoney(totalClient - totalVendor);
+      document.getElementById('invReportCount').textContent = String(rows.length);
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">No completed or submitted orders match the selected date range.</td></tr>';
         return;
       }
-      const zip = new JSZip();
-      let added = 0;
-      for (const p of targets) {
-        const dataUrl = await resolvePhotoDataUrlForZip(p);
-        if (dataUrl && dataUrl.includes(',')) {
-          zip.file(`${p.tag || 'Photo'}_${p.name || p.id + '.jpg'}`, dataUrl.split(',')[1], { base64: true });
-          added++;
-        } else if (p.openUrl || p.viewUrl) {
-          zip.file(`${p.name || p.id}_link.txt`, p.openUrl || p.viewUrl);
-          added++;
-        }
-      }
-      if (!added) {
-        toast('No downloadable photo data found.', 'error');
+
+      tbody.innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${escapeHtml(r.date || '—')}</td>
+          <td class="px-4 py-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.woNumber)}</td>
+          <td class="px-4 py-3 text-slate-600 max-w-[220px] truncate">${escapeHtml(r.address || '—')}</td>
+          <td class="px-4 py-3 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.status === 'Completed' || r.status === 'Closed' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}">${escapeHtml(r.status)}</span>
+          </td>
+          <td class="px-4 py-3 text-right font-bold text-emerald-700 whitespace-nowrap">${fmtMoney(r.clientTotal)}</td>
+          <td class="px-4 py-3 text-right font-bold text-slate-900 whitespace-nowrap">${fmtMoney(r.vendorTotal)}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap">
+            <button type="button" onclick="openWorkOrder('${escapeHtml(r.woId)}')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold hover:bg-slate-700">Open</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+    document.getElementById('calInvStatusFilter').addEventListener('change', renderInvoiceReport);
+    document.getElementById('calInvDateFrom')?.addEventListener('change', renderInvoiceReport);
+    document.getElementById('calInvDateTo')?.addEventListener('change', renderInvoiceReport);
+    document.getElementById('calInvClearDatesBtn')?.addEventListener('click', () => {
+      document.getElementById('calInvDateFrom').value = '';
+      document.getElementById('calInvDateTo').value = '';
+      renderInvoiceReport();
+    });
+    document.getElementById('calInvExportCsvBtn')?.addEventListener('click', () => {
+      const { rows, totalClient, totalVendor } = getFilteredInvoiceReportRows();
+      if (!rows.length) {
+        toast('No completed/submitted orders in the selected date range to export.', 'error');
         return;
       }
-      const blob = await zip.generateAsync({ type: 'blob' });
+      const dateFrom = (document.getElementById('calInvDateFrom')?.value || 'all').trim();
+      const dateTo = (document.getElementById('calInvDateTo')?.value || 'all').trim();
+      const csvEscape = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const header = ['Date', 'Work Order', 'Address', 'Status', 'Client Price', 'Vendor Price'].join(',');
+      const body = rows.map(r => [
+        csvEscape(r.date),
+        csvEscape(r.woNumber),
+        csvEscape(r.address),
+        csvEscape(r.status),
+        Number(r.clientTotal || 0).toFixed(2),
+        Number(r.vendorTotal || 0).toFixed(2)
+      ].join(',')).join('\n');
+      const totalRow = [
+        csvEscape(`${dateFrom} to ${dateTo}`),
+        csvEscape('TOTAL'),
+        csvEscape(''),
+        csvEscape('Completed/Submitted'),
+        Number(totalClient || 0).toFixed(2),
+        Number(totalVendor || 0).toFixed(2)
+      ].join(',');
+      const blob = new Blob([header + '\n' + body + '\n' + totalRow], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `${wo.woNumber || 'WO'}_photos.zip`;
+      a.download = `invoice_report_${dateFrom}_to_${dateTo}.csv`;
       a.click();
-      toast(`Downloaded ${added} photo(s) in ZIP.`, 'success');
+      toast(`Exported ${rows.length} order(s).`, 'success');
     });
 
     document.getElementById('deleteSelectedPhotosBtn')?.addEventListener('click', async () => {
@@ -1593,113 +2081,6 @@
       e.target.value = '';
     });
 
-    // Invoice Report View
-    function getFilteredInvoiceReportRows() {
-      const filterEl = document.getElementById('calInvStatusFilter');
-      const statusFilter = filterEl ? filterEl.value : 'ALL';
-      const dateFrom = (document.getElementById('calInvDateFrom')?.value || '').trim();
-      const dateTo = (document.getElementById('calInvDateTo')?.value || '').trim();
-
-      const rows = [];
-      let totalBilled = 0;
-      let totalPaid = 0;
-
-      (state.workOrders || []).forEach(wo => {
-        const items = Array.isArray(wo.invoices) ? wo.invoices : [];
-        items.forEach(inv => {
-          const qty = Number(inv.qty) || 1;
-          const unitPrice = Number(inv.unitPrice != null ? inv.unitPrice : inv.amount) || 0;
-          const amount = qty * unitPrice;
-          const status = inv.status || 'Draft';
-          const dueDate = String(inv.dueDate || wo.dueDate || '').slice(0, 10);
-
-          if (statusFilter !== 'ALL' && status !== statusFilter) return;
-          if (dateFrom && (!dueDate || dueDate < dateFrom)) return;
-          if (dateTo && (!dueDate || dueDate > dateTo)) return;
-
-          totalBilled += amount;
-          if (status === 'Paid') totalPaid += amount;
-          rows.push({
-            woId: wo.id,
-            woNumber: wo.woNumber || wo.id || 'WO',
-            address: wo.address || '',
-            dueDate,
-            label: inv.description || inv.item || inv.category || 'Invoice Item',
-            status,
-            amount
-          });
-        });
-      });
-
-      rows.sort((a, b) => String(a.dueDate || '9999-99-99').localeCompare(String(b.dueDate || '9999-99-99')));
-      return { rows, totalBilled, totalPaid };
-    }
-
-    function renderInvoiceReport() {
-      const tbody = document.getElementById('calInvTableBody');
-      if (!tbody) return;
-      const { rows, totalBilled, totalPaid } = getFilteredInvoiceReportRows();
-
-      document.getElementById('invReportTotalBilled').textContent = fmtMoney(totalBilled);
-      document.getElementById('invReportTotalPaid').textContent = fmtMoney(totalPaid);
-      document.getElementById('invReportOutstanding').textContent = fmtMoney(Math.max(0, totalBilled - totalPaid));
-      document.getElementById('invReportCount').textContent = String(rows.length);
-
-      if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">No invoice items match the current date/status filter.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = rows.map(r => `
-        <tr class="hover:bg-slate-50">
-          <td class="px-4 py-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.woNumber)}</td>
-          <td class="px-4 py-3 text-slate-600 max-w-[200px] truncate">${escapeHtml(r.address || '—')}</td>
-          <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${escapeHtml(r.dueDate || '—')}</td>
-          <td class="px-4 py-3 text-slate-700">${escapeHtml(r.label)}</td>
-          <td class="px-4 py-3 whitespace-nowrap">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.status === 'Paid' ? 'bg-emerald-100 text-emerald-700' : r.status === 'Hold' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-700'}">${escapeHtml(r.status)}</span>
-          </td>
-          <td class="px-4 py-3 text-right font-bold text-slate-900 whitespace-nowrap">${fmtMoney(r.amount)}</td>
-          <td class="px-4 py-3 text-right whitespace-nowrap">
-            <button type="button" onclick="openWorkOrder('${escapeHtml(r.woId)}')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold hover:bg-slate-700">Open</button>
-          </td>
-        </tr>
-      `).join('');
-    }
-    document.getElementById('calInvStatusFilter').addEventListener('change', renderInvoiceReport);
-    document.getElementById('calInvDateFrom')?.addEventListener('change', renderInvoiceReport);
-    document.getElementById('calInvDateTo')?.addEventListener('change', renderInvoiceReport);
-    document.getElementById('calInvClearDatesBtn')?.addEventListener('click', () => {
-      document.getElementById('calInvDateFrom').value = '';
-      document.getElementById('calInvDateTo').value = '';
-      renderInvoiceReport();
-    });
-    document.getElementById('calInvExportCsvBtn')?.addEventListener('click', () => {
-      const { rows } = getFilteredInvoiceReportRows();
-      if (!rows.length) {
-        toast('No invoice items in the selected date range to export.', 'error');
-        return;
-      }
-      const dateFrom = (document.getElementById('calInvDateFrom')?.value || 'all').trim();
-      const dateTo = (document.getElementById('calInvDateTo')?.value || 'all').trim();
-      const csvEscape = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-      const header = ['Work Order', 'Address', 'Due Date', 'Item', 'Status', 'Amount'].join(',');
-      const body = rows.map(r => [
-        csvEscape(r.woNumber),
-        csvEscape(r.address),
-        csvEscape(r.dueDate),
-        csvEscape(r.label),
-        csvEscape(r.status),
-        Number(r.amount || 0).toFixed(2)
-      ].join(',')).join('\n');
-      const blob = new Blob([header + '\n' + body], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `invoice_report_${dateFrom}_to_${dateTo}.csv`;
-      a.click();
-      toast(`Exported ${rows.length} invoice row(s).`, 'success');
-    });
-
     // Bulk Photo Stamper
     document.getElementById('stampDate').value = new Date().toLocaleDateString();
     document.getElementById('stampFileInput').addEventListener('change', async (e) => {
@@ -1774,6 +2155,8 @@
 
     // Init
     loadLocal();
+    const photoStampDateEl = document.getElementById('photoStampDateInput');
+    if (photoStampDateEl && !photoStampDateEl.value) photoStampDateEl.value = new Date().toISOString().slice(0, 10);
     try {
       const savedAuth = localStorage.getItem(AUTH_KEY);
       if (savedAuth) authSession = JSON.parse(savedAuth);
