@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FIFOTech Preservation — Property Preservation Suite</title>
+  <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEX///////7+///+/v79/f34+fn09fXy8vLs7e7o6Oji6e3i4+Tc29zS1NXQ0NDI2eKp1OrLy8zDxsm/v8C4t7iRw+GYrb5Hvus/ruGeoaaRkZR9f4N4eHxGmdBDhcJQcpWuWNxeAAABYElEQVR42uVTV5LDIAxVlm6KESU2BnL/Y65w8rEze4QIPKg8ngpjgG8RlwQEBJkd2KwAkQGtbZNAJ4nto+AYuY0ertESqQziQVIl/BCAglcbo12jl/5WoZ4nAc5DLoAol1Ot6XQ1XS6/1H3egOOsKwUngGzNkGPPb0CNO3Gc9ZjbnxTEWD/qnLHuhNpmXE30u7JyzDN+iiTATtEa6wJAaBJC4HPOzTUNPjyerxoXR60rhbl6Wf3O14xXb5zU7fWRu0gcvQvOgexn711xzmB/x6dYN1XriXHGyLGXnml8jMP2pHB8sHuUQt0T15oSShD831NkZ6wxCMpaA35Z1iDnTimV1l0fsLiCmZmSMwuBICUkQhZMRd7U1jP0gUtvHRhjHUMXuM4uBW9XCVIIKdcWXAhG/YhlccHJI1YKTBiI+f5ywCBMQsSAnlyLQQttrNJUp9W0rNXSWaO1JofR3/LX/AJR8h7osBxUMQAAAABJRU5ErkJggg==" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -13,7 +14,7 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     /* Vendor scoping helpers */
-    body.role-vendor .admin-only { display: none !important; }
+    body.role-vendor .admin-only, body.role-vendor .client-col { display: none !important; }
     body.print-contractor .client-col { display: none !important; }
     body.print-client .contractor-col { display: none !important; }
     @media print {
@@ -41,6 +42,10 @@
           <div class="min-w-0">
             <h3 id="confirmModalTitle" class="text-sm font-bold text-slate-900">Confirm Deletion</h3>
             <p id="confirmModalMessage" class="text-xs text-slate-600 mt-1">Are you sure you want to delete this item? This action cannot be undone.</p>
+            <div id="confirmModalReasonWrap" class="hidden mt-3">
+              <label for="confirmModalReasonInput" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Reason for request (optional)</label>
+              <input id="confirmModalReasonInput" type="text" placeholder="e.g., Duplicate upload, blurry photo..." class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
           </div>
         </div>
       </div>
@@ -71,7 +76,7 @@
   <div id="authModal" class="fixed inset-0 z-40 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
       <div class="bg-slate-900 text-white px-6 py-5 flex items-center gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-emerald-500 text-slate-950 font-black flex items-center justify-center text-lg">F</div>
+        <div class="bg-white rounded-xl px-2 py-1.5 flex items-center justify-center shrink-0 shadow-sm"><img id="authModalLogoImg" src="" alt="FIFOTech Logo" class="h-8 w-auto object-contain" /></div>
         <div>
           <h2 class="font-bold text-lg leading-tight">FIFOTech Preservation</h2>
           <p class="text-xs text-slate-400">Property Preservation Work Order Suite</p>
@@ -116,7 +121,7 @@
   <aside id="sidebar" class="w-64 bg-slate-900 text-slate-100 flex flex-col shrink-0 transition-all duration-200 ease-in-out overflow-hidden h-screen">
     <div class="px-4 py-4 border-b border-slate-800 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
-        <div class="w-8 h-8 rounded-xl bg-emerald-500 text-slate-950 font-black flex items-center justify-center shrink-0">F</div>
+        <div class="bg-white rounded-lg px-1.5 py-1 flex items-center justify-center shrink-0 shadow-sm"><img id="sidebarLogoImg" src="" alt="FIFOTech Logo" class="h-6 w-auto object-contain" /></div>
         <div class="min-w-0">
           <span class="font-bold text-sm truncate block">FIFOTech Preservation</span>
           <span id="roleBadgeSidebar" class="text-[9px] font-bold uppercase tracking-wider text-emerald-400">Admin</span>
@@ -149,7 +154,7 @@
           <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i> <span class="truncate">Reports (11)</span>
         </button>
         <button data-nav="admin" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800">
-          <i data-lucide="settings" class="w-4 h-4 shrink-0"></i> <span class="truncate">Admin Options</span>
+          <i data-lucide="settings" class="w-4 h-4 shrink-0"></i> <span class="truncate flex-1 text-left">Admin Options</span><span id="deleteReqNavBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none">0</span>
         </button>
       </div>
     </nav>
@@ -196,6 +201,10 @@
 
       <!-- DASHBOARD VIEW -->
       <section id="view-dashboard" class="view space-y-5">
+        <div id="dashPendingDeleteBanner" class="hidden admin-only rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+          <span id="dashPendingDeleteText" class="font-semibold">Pending delete requests awaiting approval.</span>
+          <button id="dashReviewDeleteReqsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold">Review Requests</button>
+        </div>
         <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
           <div class="bg-white rounded-2xl border border-slate-200 p-4">
             <p class="text-[10px] font-semibold uppercase text-slate-500">Total WOs</p>
@@ -243,7 +252,7 @@
                 <option value="Closed">Closed</option>
                 <option value="Cancelled">Cancelled</option>
               </select>
-              <select id="woClientCodeFilter" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50">
+              <select id="woClientCodeFilter" class="client-col px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50">
                 <option value="ALL">All LLCs</option>
               </select>
               <button id="dashBulkExportBtn" type="button" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Export CSV</button>
@@ -255,10 +264,10 @@
               <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold">
                 <tr>
                   <th class="px-4 py-3">WO # / Inv #</th>
-                  <th class="px-3 py-3">LLC</th>
+                  <th class="px-3 py-3 client-col">LLC</th>
                   <th class="px-3 py-3">Address</th>
                   <th class="px-3 py-3">Type</th>
-                  <th class="px-3 py-3">Client / Contractor</th>
+                  <th class="px-3 py-3"><span class="client-col">Client / </span>Contractor</th>
                   <th class="px-3 py-3">Received</th>
                   <th class="px-3 py-3">Due Date</th>
                   <th class="px-3 py-3 text-center">Photos / Docs</th>
@@ -287,7 +296,8 @@
                 <div class="flex items-center gap-2 flex-wrap">
                   <h2 id="wsWoNumber" class="text-lg font-black text-slate-900">FT-FTL-2701-0001</h2>
                   <span id="wsOverdueBadge" class="hidden px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold uppercase">Overdue</span>
-                  <span id="wsClientCodeBadge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">FTL</span>
+                  <span id="wsClientCodeBadge" class="client-col px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">FTL</span>
+                  <span id="wsPendingDeleteBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">Pending Delete Approval</span>
                   <select id="wsStatus" class="px-2.5 py-1 rounded-full text-xs font-bold border border-slate-200 bg-slate-50">
                     <option value="New">New</option>
                     <option value="Unassigned">Unassigned</option>
@@ -326,7 +336,7 @@
                 </div>
                 <input id="wsInputInvoiceNumber" type="text" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs" />
               </div>
-              <div>
+              <div class="client-col">
                 <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Client Code (LLC)</label>
                 <select id="wsInputClientCode" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white"></select>
               </div>
@@ -347,7 +357,7 @@
                 <select id="wsInputWoType" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white"></select>
                 <input id="wsInputWoTypeOther" type="text" placeholder="Enter custom work type..." class="hidden mt-1.5 w-full px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50/40 text-xs" />
               </div>
-              <div>
+              <div class="client-col">
                 <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Client / Servicer</label>
                 <input id="wsInputClient" type="text" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs" />
               </div>
@@ -364,7 +374,7 @@
                 <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Lockbox / Key Code</label>
                 <input id="wsInputLockCode" type="text" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs" />
               </div>
-              <div>
+              <div class="client-col">
                 <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Loan / Ref #</label>
                 <input id="wsInputLoanNumber" type="text" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs" />
               </div>
@@ -372,7 +382,7 @@
 
             <!-- #13 Job Description from Client -->
             <div class="pt-1">
-              <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Job Description from Client (Original Instructions)</label>
+              <label id="wsClientDescLabel" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Job Description from Client (Original Instructions)</label>
               <textarea id="wsInputClientDescription" rows="2" placeholder="Paste the client's original work order description / scope of work here (distinct from internal Job Notes)..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
             </div>
           </div>
@@ -424,7 +434,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
                 <h3 class="font-bold text-sm text-slate-900">Bids (PPW)</h3>
-                <p class="text-[11px] text-slate-500">Pick presets or type custom line items manually • UOM carries over to Invoices</p>
+                <p id="bidsTabSubtitle" class="text-[11px] text-slate-500">Pick presets or type custom line items manually • UOM carries over to Invoices</p>
               </div>
               <div class="flex items-center gap-3 text-xs font-bold flex-wrap">
                 <div class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 contractor-col">
@@ -525,7 +535,7 @@
                 <div class="flex items-center gap-2 flex-wrap">
                   <h3 class="font-bold text-sm text-slate-900">Dual-Sided Invoice (AP / AR)</h3>
                   <span id="invTabNumberBadge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">INV-—</span>
-                  <span id="invTabClientCodeBadge" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">FTL</span>
+                  <span id="invTabClientCodeBadge" class="client-col px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">FTL</span>
                 </div>
                 <p id="invoiceSummaryText" class="text-[11px] text-slate-500 mt-0.5">Client Total: $0.00 • Contractor Cost: $0.00 • Margin: $0.00</p>
               </div>
@@ -551,7 +561,7 @@
                 <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Invoice Number (Editable)</label>
                 <input id="invTabInvoiceNumber" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold" />
               </div>
-              <div>
+              <div class="client-col">
                 <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Client Code / LLC</label>
                 <input id="invTabClientCode" type="text" readonly class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-100 text-xs font-semibold text-slate-600" />
               </div>
@@ -588,6 +598,7 @@
 
           <!-- TAB: PHOTOS -->
           <div id="tab-photos" class="ws-panel hidden bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            <div id="photosPendingDeleteBanner" class="hidden admin-only rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900"></div>
             <div id="photoComplianceBanner" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-800 font-medium"></div>
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -643,6 +654,7 @@
 
           <!-- TAB: DOCUMENTS -->
           <div id="tab-documents" class="ws-panel hidden bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            <div id="docsPendingDeleteBanner" class="hidden admin-only rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900"></div>
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="font-bold text-sm text-slate-900">Documents <span id="docTabCountPill" class="ml-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">0</span></h3>
@@ -829,6 +841,34 @@
 
       <!-- ADMIN OPTIONS VIEW -->
       <section id="view-admin" class="view admin-only hidden space-y-5">
+        <!-- Pending Vendor Delete Requests Approval Queue -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                Pending Delete Requests
+                <span id="adminDeleteReqCountBadge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">0</span>
+              </h2>
+              <p class="text-xs text-slate-500">Vendor delete requests wait here until an admin approves (deletes &amp; tombstones for everyone) or rejects (clears badge for everyone).</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left text-xs min-w-[760px]">
+              <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold">
+                <tr>
+                  <th class="px-3 py-2.5">Requested</th>
+                  <th class="px-3 py-2.5">WO #</th>
+                  <th class="px-3 py-2.5">Type / Item</th>
+                  <th class="px-3 py-2.5">Requested By</th>
+                  <th class="px-3 py-2.5">Reason</th>
+                  <th class="px-3 py-2.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminDeleteRequestsTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- #5 Client Codes / LLC Manager -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -939,6 +979,13 @@
     // =========================================================================
     // CONFIGURATION & CONSTANTS
     // =========================================================================
+    const BRAND_LOGO_DATA_URI = "data:image/webp;base64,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";
+    const _brandLogoImg = new Image();
+    _brandLogoImg.src = BRAND_LOGO_DATA_URI;
+    ['authModalLogoImg', 'sidebarLogoImg'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.src = BRAND_LOGO_DATA_URI;
+    });
     const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbyMpxc_cGh3ReazfRXqeE-KX25Mv5WHL3vj8KgXYfbyl-5A6LsDcEVRcEJ3Xnjmj31oRA/exec';
     const STORAGE_KEY = 'preservops_state_v1';
     const AUTH_KEY = 'preservops_auth_v1';
@@ -1112,7 +1159,7 @@ function doGet(e) {
     }
     const res = readChunkedState_('global');
     const s = res.state || {};
-    return respondJson_({ ok: true, workOrders: s.workOrders || [], selectedWoId: s.selectedWoId || null, clientCodes: s.clientCodes || null, vendorProfiles: s.vendorProfiles || null, sequences: s.sequences || null, tombstones: s.tombstones || null, totalChunks: res.totalChunks || 0, updatedAt: res.updatedAt || '' }, cb);
+    return respondJson_({ ok: true, workOrders: s.workOrders || [], selectedWoId: s.selectedWoId || null, clientCodes: s.clientCodes || null, vendorProfiles: s.vendorProfiles || null, sequences: s.sequences || null, tombstones: s.tombstones || null, deleteRequests: s.deleteRequests || null, totalChunks: res.totalChunks || 0, updatedAt: res.updatedAt || '' }, cb);
   } catch (err) {
     return respondJson_({ ok: false, error: String(err) }, cb);
   }
@@ -1154,6 +1201,7 @@ function doPost(e) {
       vendorProfiles: JSON.parse(JSON.stringify(DEFAULT_VENDOR_PROFILES)),
       sequences: { wo: {}, inv: {} },
       tombstones: { wo: {}, photo: {}, doc: {} },
+      deleteRequests: [],
       updatedAt: ''
     };
     let authSession = null;
@@ -1236,6 +1284,32 @@ function doPost(e) {
       }
     }
 
+    function safeStorageGet(key) {
+      try { return window.localStorage ? window.localStorage.getItem(key) : null; } catch (_) { return null; }
+    }
+    function safeStorageSet(key, val) {
+      try { if (window.localStorage) window.localStorage.setItem(key, val); return true; } catch (_) { return false; }
+    }
+    function safeStorageRemove(key) {
+      try { if (window.localStorage) window.localStorage.removeItem(key); } catch (_) {}
+    }
+    function safeGetHash() {
+      try { return String((window.location && window.location.hash) || ''); } catch (_) { return ''; }
+    }
+    function safeSetHash(nextHash) {
+      try {
+        if (window.location && window.location.hash !== nextHash) {
+          if (window.history && typeof window.history.replaceState === 'function') {
+            window.history.replaceState(null, '', nextHash);
+          } else {
+            window.location.hash = nextHash;
+          }
+        }
+      } catch (_) {
+        try { if (window.location) window.location.hash = nextHash; } catch (__) {}
+      }
+    }
+
     function toast(msg, type = 'info') {
       const container = document.getElementById('toastContainer');
       if (!container) return;
@@ -1264,12 +1338,18 @@ function doPost(e) {
 
     // Confirmation modal (#16)
     let pendingConfirmResolve = null;
-    function confirmAction({ title = 'Confirm Deletion', message = 'Are you sure you want to delete this item? This cannot be undone.', confirmLabel = 'Delete' } = {}) {
+    let lastConfirmReason = '';
+    function confirmAction({ title = 'Confirm Deletion', message = 'Are you sure you want to delete this item? This action cannot be undone.', confirmLabel = 'Delete', askReason = false } = {}) {
       const modal = document.getElementById('confirmModal');
+      lastConfirmReason = '';
       if (!modal) return Promise.resolve(window.confirm(message));
       document.getElementById('confirmModalTitle').textContent = title;
       document.getElementById('confirmModalMessage').textContent = message;
       document.getElementById('confirmModalOkBtn').textContent = confirmLabel;
+      const rw = document.getElementById('confirmModalReasonWrap');
+      const ri = document.getElementById('confirmModalReasonInput');
+      if (rw) rw.classList.toggle('hidden', !askReason);
+      if (ri) ri.value = '';
       modal.classList.remove('hidden');
       refreshIcons();
       return new Promise((resolve) => {
@@ -1278,6 +1358,8 @@ function doPost(e) {
     }
     function resolveConfirmModal(result) {
       const modal = document.getElementById('confirmModal');
+      const ri = document.getElementById('confirmModalReasonInput');
+      lastConfirmReason = (ri && ri.value ? ri.value.trim() : '');
       modal?.classList.add('hidden');
       if (pendingConfirmResolve) {
         const fn = pendingConfirmResolve;
@@ -1341,6 +1423,14 @@ function doPost(e) {
       if (document.getElementById('userDisplayEmail')) document.getElementById('userDisplayEmail').textContent = u.email || '';
       const moneyLabel = document.getElementById('statMoneyLabel');
       if (moneyLabel) moneyLabel.textContent = vendor ? 'Contr. Payout' : 'Invoice Total';
+      const searchEl = document.getElementById('woSearchInput');
+      if (searchEl) searchEl.placeholder = vendor ? 'Search WO#, Inv#, address, type...' : 'Search WO#, Inv#, LLC, address, client...';
+      const descLbl = document.getElementById('wsClientDescLabel');
+      if (descLbl) descLbl.textContent = vendor ? 'Scope of Work / Job Instructions' : 'Job Description from Client (Original Instructions)';
+      const descEl = document.getElementById('wsInputClientDescription');
+      if (descEl) descEl.placeholder = vendor ? 'Operational scope of work and field instructions...' : "Paste the client's original work order description / scope of work here (distinct from internal Job Notes)...";
+      const bidsSub = document.getElementById('bidsTabSubtitle');
+      if (bidsSub) bidsSub.textContent = vendor ? 'Pick presets or type custom line items manually • Contractor pricing only' : 'Pick presets or type custom line items manually • UOM carries over to Invoices';
       // Ensure vendor cannot stay on admin-only views
       if (vendor && ['calendar-invoices', 'search', 'reports', 'admin'].includes(currentView)) {
         switchView('dashboard');
@@ -1366,6 +1456,7 @@ function doPost(e) {
       if (!state.tombstones.wo) state.tombstones.wo = {};
       if (!state.tombstones.photo) state.tombstones.photo = {};
       if (!state.tombstones.doc) state.tombstones.doc = {};
+      if (!Array.isArray(state.deleteRequests)) state.deleteRequests = [];
     }
 
     function getDefaultClientCode() {
@@ -1417,6 +1508,247 @@ function doPost(e) {
       if (wo) wo.updatedAt = now;
       state.updatedAt = new Date(now).toISOString();
     }
+
+    // =========================================================================
+    // VENDOR PENDING DELETE REQUESTS & ADMIN APPROVAL QUEUE
+    // =========================================================================
+    function getPendingDeleteRequests() {
+      ensureStateShape();
+      return (state.deleteRequests || []).filter(r => r && r.status === 'pending');
+    }
+
+    function hasPendingDelete(itemType, woId, itemId) {
+      return getPendingDeleteRequests().some(r => {
+        if (r.woId !== woId) return false;
+        if (r.itemType === 'photos_bulk' && itemType === 'photo') {
+          return Array.isArray(r.itemIds) && r.itemIds.includes(itemId);
+        }
+        if (r.itemType !== itemType) return false;
+        if (itemId == null) return true;
+        return String(r.itemId) === String(itemId);
+      });
+    }
+
+    function mergeDeleteRequests(cloudReqs, localReqs) {
+      const map = new Map();
+      [...(Array.isArray(cloudReqs) ? cloudReqs : []), ...(Array.isArray(localReqs) ? localReqs : [])].forEach(r => {
+        if (!r || !r.id) return;
+        const prev = map.get(r.id);
+        if (!prev) { map.set(r.id, r); return; }
+        const pTs = Number(prev.updatedAt) || new Date(prev.requestedAt || 0).getTime() || 0;
+        const nTs = Number(r.updatedAt) || new Date(r.requestedAt || 0).getTime() || 0;
+        if (nTs >= pTs) map.set(r.id, r);
+      });
+      return Array.from(map.values());
+    }
+
+    async function submitVendorDeleteRequest({ itemType, wo, itemId = '', itemIds = null, itemLabel = 'Item' }) {
+      const ok = await confirmAction({
+        title: 'Request Admin Approval to Delete?',
+        message: `Vendors cannot delete items directly. Send a delete request to Admin for "${itemLabel}"?`,
+        confirmLabel: 'Submit Request',
+        askReason: true
+      });
+      if (!ok) return false;
+      ensureStateShape();
+      const user = getEffectiveUser();
+      const req = {
+        id: 'dr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        itemType,
+        woId: wo ? wo.id : '',
+        woNumber: wo ? (wo.woNumber || wo.id) : '',
+        itemId: String(itemId || ''),
+        itemIds: Array.isArray(itemIds) ? itemIds.slice() : null,
+        itemLabel: String(itemLabel || 'Item'),
+        requestedBy: user.name || 'Vendor',
+        requestedByEmail: user.email || '',
+        requestedAt: new Date().toISOString(),
+        updatedAt: Date.now(),
+        reason: lastConfirmReason || '',
+        status: 'pending'
+      };
+      state.deleteRequests.unshift(req);
+      if (wo) touchWo(wo);
+      saveToCloud();
+      renderAll();
+      toast('Delete request sent — pending admin approval.', 'info');
+      return true;
+    }
+
+    function updateDeleteRequestBadgesAndBanners() {
+      const pending = getPendingDeleteRequests();
+      const navBadge = document.getElementById('deleteReqNavBadge');
+      if (navBadge) {
+        navBadge.textContent = String(pending.length);
+        navBadge.classList.toggle('hidden', pending.length === 0 || isVendorRole());
+      }
+      const adminCount = document.getElementById('adminDeleteReqCountBadge');
+      if (adminCount) {
+        adminCount.textContent = String(pending.length);
+        adminCount.className = pending.length
+          ? 'px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold'
+          : 'px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold';
+      }
+      const dashBanner = document.getElementById('dashPendingDeleteBanner');
+      const dashText = document.getElementById('dashPendingDeleteText');
+      if (dashBanner && dashText) {
+        dashBanner.classList.toggle('hidden', pending.length === 0 || isVendorRole());
+        dashText.textContent = `${pending.length} pending vendor delete request(s) awaiting admin approval.`;
+      }
+      const wo = getSelectedWo();
+      const wsBadge = document.getElementById('wsPendingDeleteBadge');
+      if (wsBadge) {
+        wsBadge.classList.toggle('hidden', !wo || !hasPendingDelete('wo', wo.id));
+      }
+      const pBanner = document.getElementById('photosPendingDeleteBanner');
+      if (pBanner) {
+        const pCount = wo ? pending.filter(r => r.woId === wo.id && (r.itemType === 'photo' || r.itemType === 'photos_bulk')).length : 0;
+        pBanner.classList.toggle('hidden', pCount === 0 || isVendorRole());
+        if (pCount > 0) pBanner.innerHTML = `<span class="font-semibold">${pCount} pending photo delete request(s) for this work order.</span><button type="button" data-goto-admin-reqs class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold">Review</button>`;
+      }
+      const dBanner = document.getElementById('docsPendingDeleteBanner');
+      if (dBanner) {
+        const dCount = wo ? pending.filter(r => r.woId === wo.id && r.itemType === 'doc').length : 0;
+        dBanner.classList.toggle('hidden', dCount === 0 || isVendorRole());
+        if (dCount > 0) dBanner.innerHTML = `<span class="font-semibold">${dCount} pending document delete request(s) for this work order.</span><button type="button" data-goto-admin-reqs class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold">Review</button>`;
+      }
+    }
+
+    const DELETE_TYPE_LABELS = {
+      wo: 'Work Order',
+      photo: 'Photo',
+      photos_bulk: 'Bulk Photos',
+      doc: 'Document',
+      bid: 'Bid Line',
+      invoice: 'Invoice Line',
+      woli: 'WO Line Item'
+    };
+
+    function renderAdminDeleteRequests() {
+      const tbody = document.getElementById('adminDeleteRequestsTableBody');
+      if (!tbody) return;
+      const pending = getPendingDeleteRequests();
+      updateDeleteRequestBadgesAndBanners();
+      if (!pending.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">No pending vendor delete requests.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = pending.map(r => `
+        <tr class="hover:bg-amber-50/40">
+          <td class="px-3 py-2.5 text-slate-500 whitespace-nowrap">${escapeHtml(formatDateTime(r.requestedAt))}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap">
+            <button type="button" data-open-req-wo="${escapeHtml(r.woId)}" class="font-bold text-slate-900 hover:underline">${escapeHtml(r.woNumber || r.woId || '—')}</button>
+          </td>
+          <td class="px-3 py-2.5">
+            <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold uppercase mr-1">${escapeHtml(DELETE_TYPE_LABELS[r.itemType] || r.itemType)}</span>
+            <span class="text-slate-800 font-medium">${escapeHtml(r.itemLabel || r.itemId)}</span>
+          </td>
+          <td class="px-3 py-2.5">
+            <div class="font-semibold text-slate-800">${escapeHtml(r.requestedBy || 'Vendor')}</div>
+            <div class="text-[10px] text-slate-500">${escapeHtml(r.requestedByEmail || '')}</div>
+          </td>
+          <td class="px-3 py-2.5 text-slate-600 max-w-[200px] truncate">${escapeHtml(r.reason || '—')}</td>
+          <td class="px-3 py-2.5 text-right space-x-1 whitespace-nowrap">
+            <button type="button" data-approve-req="${escapeHtml(r.id)}" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold">Approve Delete</button>
+            <button type="button" data-reject-req="${escapeHtml(r.id)}" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[10px] font-bold">Reject</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function executeApprovedDeleteRequest(req) {
+      const now = Date.now();
+      const wo = (state.workOrders || []).find(w => w.id === req.woId);
+      if (req.itemType === 'wo') {
+        if (wo) {
+          state.tombstones.wo[wo.id] = now;
+          (wo.photos || []).forEach(p => { if (p && p.id) { state.tombstones.photo[p.id] = now; deleteMediaBlob(p.id); } });
+          (wo.documents || []).forEach(d => { if (d && d.id) { state.tombstones.doc[d.id] = now; deleteMediaBlob(d.id); } });
+          state.workOrders = state.workOrders.filter(w => w.id !== wo.id);
+          if (state.selectedWoId === wo.id) state.selectedWoId = state.workOrders[0]?.id || null;
+        }
+      } else if (wo) {
+        if (req.itemType === 'photo') {
+          state.tombstones.photo[req.itemId] = now;
+          await deleteMediaBlob(req.itemId);
+          wo.photos = (wo.photos || []).filter(p => p.id !== req.itemId);
+          selectedPhotoIds.delete(req.itemId);
+        } else if (req.itemType === 'photos_bulk') {
+          const ids = new Set(Array.isArray(req.itemIds) ? req.itemIds : []);
+          for (const id of ids) {
+            state.tombstones.photo[id] = now;
+            await deleteMediaBlob(id);
+            selectedPhotoIds.delete(id);
+          }
+          wo.photos = (wo.photos || []).filter(p => !ids.has(p.id));
+        } else if (req.itemType === 'doc') {
+          state.tombstones.doc[req.itemId] = now;
+          await deleteMediaBlob(req.itemId);
+          wo.documents = (wo.documents || []).filter(d => d.id !== req.itemId);
+        } else if (req.itemType === 'bid') {
+          const idx = Number(req.itemId);
+          if (Array.isArray(wo.bids) && Number.isFinite(idx) && wo.bids[idx]) wo.bids.splice(idx, 1);
+        } else if (req.itemType === 'invoice') {
+          const idx = Number(req.itemId);
+          if (Array.isArray(wo.invoices) && Number.isFinite(idx) && wo.invoices[idx]) wo.invoices.splice(idx, 1);
+        } else if (req.itemType === 'woli') {
+          const idx = Number(req.itemId);
+          if (Array.isArray(wo.woLineItems) && Number.isFinite(idx) && wo.woLineItems[idx]) wo.woLineItems.splice(idx, 1);
+        }
+        touchWo(wo);
+      }
+      req.status = 'approved';
+      req.resolvedAt = new Date().toISOString();
+      req.resolvedBy = getEffectiveUser().email || getEffectiveUser().name || 'Admin';
+      req.updatedAt = now;
+    }
+
+    document.addEventListener('click', async (e) => {
+      if (e.target.closest('#dashReviewDeleteReqsBtn') || e.target.closest('[data-goto-admin-reqs]')) {
+        if (!isVendorRole()) switchView('admin');
+        return;
+      }
+      const openWoBtn = e.target.closest('[data-open-req-wo]');
+      if (openWoBtn) {
+        window.openWorkOrder(openWoBtn.dataset.openReqWo);
+        return;
+      }
+      const approveBtn = e.target.closest('[data-approve-req]');
+      if (approveBtn && !isVendorRole()) {
+        const req = (state.deleteRequests || []).find(r => r.id === approveBtn.dataset.approveReq && r.status === 'pending');
+        if (!req) return;
+        const ok = await confirmAction({
+          title: 'Approve Deletion?',
+          message: `Execute deletion of ${DELETE_TYPE_LABELS[req.itemType] || req.itemType} "${req.itemLabel}" on ${req.woNumber}? This will delete it for all users.`,
+          confirmLabel: 'Approve & Delete'
+        });
+        if (!ok) return;
+        await executeApprovedDeleteRequest(req);
+        saveToCloud();
+        renderAll();
+        toast('Delete request approved and executed.', 'success');
+        return;
+      }
+      const rejectBtn = e.target.closest('[data-reject-req]');
+      if (rejectBtn && !isVendorRole()) {
+        const req = (state.deleteRequests || []).find(r => r.id === rejectBtn.dataset.rejectReq && r.status === 'pending');
+        if (!req) return;
+        const ok = await confirmAction({
+          title: 'Reject Delete Request?',
+          message: `Decline request to delete "${req.itemLabel}" on ${req.woNumber}? The item will remain intact.`,
+          confirmLabel: 'Reject Request'
+        });
+        if (!ok) return;
+        req.status = 'rejected';
+        req.resolvedAt = new Date().toISOString();
+        req.resolvedBy = getEffectiveUser().email || getEffectiveUser().name || 'Admin';
+        req.updatedAt = Date.now();
+        state.updatedAt = new Date().toISOString();
+        saveToCloud();
+        renderAll();
+        toast('Delete request rejected.');
+      }
+    });
 
     // =========================================================================
     // STORAGE, CROSS-TAB SYNC (#18) & CHUNKED CLOUD SYNC (#20)
@@ -1742,6 +2074,9 @@ function doPost(e) {
           const mergedWos = mergeWorkOrdersPreservingLocalMedia(data.workOrders, state.workOrders, mergedTombstones);
           state.tombstones = mergedTombstones;
           state.workOrders = mergedWos;
+          if (Array.isArray(data.deleteRequests)) {
+            state.deleteRequests = mergeDeleteRequests(data.deleteRequests, state.deleteRequests);
+          }
           if (Array.isArray(data.clientCodes) && data.clientCodes.length && !state.clientCodes.length) {
             state.clientCodes = data.clientCodes;
           }
@@ -1787,8 +2122,10 @@ function doPost(e) {
     // =========================================================================
     function openMediaDb() {
       return new Promise((resolve, reject) => {
-        if (!window.indexedDB) return resolve(null);
-        const req = indexedDB.open('PreservOpsMediaDB', 1);
+        let idb = null;
+        try { idb = window.indexedDB; } catch (_) { return resolve(null); }
+        if (!idb) return resolve(null);
+        const req = idb.open('PreservOpsMediaDB', 1);
         req.onupgradeneeded = () => {
           const db = req.result;
           if (!db.objectStoreNames.contains('media')) db.createObjectStore('media', { keyPath: 'id' });
@@ -1908,21 +2245,18 @@ function doPost(e) {
     // =========================================================================
     function saveRoute() {
       const route = { view: currentView, woId: state.selectedWoId || '', tab: currentWsTab || 'bids' };
-      try { localStorage.setItem(ROUTE_KEY, JSON.stringify(route)); } catch (_) {}
+      safeStorageSet(ROUTE_KEY, JSON.stringify(route));
       const parts = [route.view];
       if (route.view === 'workspace' && route.woId) {
         parts.push(encodeURIComponent(route.woId));
         parts.push(encodeURIComponent(route.tab));
       }
-      const nextHash = '#/' + parts.join('/');
-      if (window.location.hash !== nextHash) {
-        try { history.replaceState(null, '', nextHash); } catch (_) { window.location.hash = nextHash; }
-      }
+      safeSetHash('#/' + parts.join('/'));
     }
 
     function restoreRoute() {
       let target = null;
-      const hash = (window.location.hash || '').replace(/^#\/?/, '');
+      const hash = safeGetHash().replace(/^#\/?/, '');
       if (hash) {
         const parts = hash.split('/');
         if (viewTitles[parts[0]]) {
@@ -2015,7 +2349,7 @@ function doPost(e) {
             localOnly: true
           };
           adminPreviewVendor = null;
-          localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
+          safeStorageSet(AUTH_KEY, JSON.stringify(authSession));
           updateAuthUI();
           restoreRoute();
           renderAll();
@@ -2039,7 +2373,7 @@ function doPost(e) {
             }
             authSession = { user: { role: 'admin', ...(res.user || { email, name: name || email }) }, token: res.token, localOnly: false };
             adminPreviewVendor = null;
-            localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
+            safeStorageSet(AUTH_KEY, JSON.stringify(authSession));
             updateAuthUI();
             startCloudPolling();
             toast('Signed in successfully!', 'success');
@@ -2066,7 +2400,7 @@ function doPost(e) {
       authSession = null;
       adminPreviewVendor = null;
       if (syncPollInterval) clearInterval(syncPollInterval);
-      localStorage.removeItem(AUTH_KEY);
+      safeStorageRemove(AUTH_KEY);
       updateAuthUI();
     });
 
@@ -2223,6 +2557,7 @@ function doPost(e) {
     function renderAdminPanels() {
       ensureStateShape();
       populateClientCodeSelects();
+      renderAdminDeleteRequests();
       const ccList = document.getElementById('clientCodesList');
       if (ccList) {
         ccList.innerHTML = (state.clientCodes || []).map((c, idx) => `
@@ -2606,10 +2941,10 @@ function doPost(e) {
         else if (sf !== 'ALL' && (wo.status || 'New') !== sf) return false;
         if (cf !== 'ALL' && String(wo.clientCode || '') !== cf) return false;
         if (!q) return true;
-        return [
-          wo.woNumber, wo.invoiceNumber, wo.clientCode, wo.address,
-          wo.client, wo.contractor, wo.status, getEffectiveWoType(wo)
-        ].join(' ').toLowerCase().includes(q);
+        const fields = vendor
+          ? [wo.woNumber, wo.invoiceNumber, wo.address, wo.contractor, wo.status, getEffectiveWoType(wo)]
+          : [wo.woNumber, wo.invoiceNumber, wo.clientCode, wo.address, wo.client, wo.contractor, wo.status, getEffectiveWoType(wo)];
+        return fields.join(' ').toLowerCase().includes(q);
       });
 
       let openCount = 0, doneCount = 0, overdueCount = 0, totalPhotos = 0, totalDocs = 0, moneyTotal = 0;
@@ -2659,14 +2994,14 @@ function doPost(e) {
               <div class="font-bold text-slate-900">${escapeHtml(wo.woNumber || 'WO')}</div>
               <div class="text-[10px] text-slate-500">${escapeHtml(wo.invoiceNumber || '—')}</div>
             </td>
-            <td class="px-3 py-3 whitespace-nowrap">
+            <td class="px-3 py-3 whitespace-nowrap client-col">
               <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">${escapeHtml(wo.clientCode || '—')}</span>
             </td>
             <td class="px-3 py-3 text-slate-700 max-w-[200px] truncate">${escapeHtml(wo.address || '—')}</td>
             <td class="px-3 py-3 text-slate-600 whitespace-nowrap">${escapeHtml(getEffectiveWoType(wo))}</td>
             <td class="px-3 py-3">
-              <div class="text-slate-800 font-medium truncate max-w-[140px]">${escapeHtml(wo.client || '—')}</div>
-              <div class="text-[10px] text-slate-500 truncate max-w-[140px]">${escapeHtml(wo.contractor || 'Unassigned')}</div>
+              <div class="client-col text-slate-800 font-medium truncate max-w-[140px]">${escapeHtml(wo.client || '—')}</div>
+              <div class="${vendor ? 'text-slate-800 font-medium' : 'text-[10px] text-slate-500'} truncate max-w-[140px]">${escapeHtml(wo.contractor || 'Unassigned')}</div>
             </td>
             <td class="px-3 py-3 text-slate-600 whitespace-nowrap">${escapeHtml(wo.dateReceived || '—')}</td>
             <td class="px-3 py-3 whitespace-nowrap">
@@ -2699,12 +3034,14 @@ function doPost(e) {
 
     document.getElementById('dashBulkExportBtn')?.addEventListener('click', () => {
       const rows = getAccessibleWorkOrders();
-      const header = ['WO#', 'Invoice#', 'LLC', 'Address', 'Work Type', 'Client', 'Contractor', 'Date Received', 'Due Date', 'Overdue', 'Photos', 'Docs', 'Status'].join(',');
-      const body = rows.map(w => [
-        w.woNumber, w.invoiceNumber, w.clientCode, w.address, getEffectiveWoType(w),
-        w.client, w.contractor, w.dateReceived, w.dueDate, isWoOverdue(w) ? 'YES' : 'NO',
-        (w.photos || []).length, (w.documents || []).length, w.status
-      ].map(csvEscape).join(',')).join('\n');
+      const vendor = isVendorRole();
+      const header = vendor
+        ? ['WO#', 'Invoice#', 'Address', 'Work Type', 'Contractor', 'Date Received', 'Due Date', 'Overdue', 'Photos', 'Docs', 'Status'].join(',')
+        : ['WO#', 'Invoice#', 'LLC', 'Address', 'Work Type', 'Client', 'Contractor', 'Date Received', 'Due Date', 'Overdue', 'Photos', 'Docs', 'Status'].join(',');
+      const body = rows.map(w => (vendor
+        ? [w.woNumber, w.invoiceNumber, w.address, getEffectiveWoType(w), w.contractor, w.dateReceived, w.dueDate, isWoOverdue(w) ? 'YES' : 'NO', (w.photos || []).length, (w.documents || []).length, w.status]
+        : [w.woNumber, w.invoiceNumber, w.clientCode, w.address, getEffectiveWoType(w), w.client, w.contractor, w.dateReceived, w.dueDate, isWoOverdue(w) ? 'YES' : 'NO', (w.photos || []).length, (w.documents || []).length, w.status]
+      ).map(csvEscape).join(',')).join('\n');
       triggerDownloadBlob(new Blob([header + '\n' + body], { type: 'text/csv;charset=utf-8;' }), 'fifotech_work_orders.csv');
       toast(`Exported ${rows.length} work order(s).`, 'success');
     });
@@ -2814,7 +3151,9 @@ function doPost(e) {
             <input type="text" data-woli-idx="${i}" data-woli-key="notes" value="${escapeHtml(li.notes || '')}" placeholder="Notes..." class="woli-input w-full min-w-[120px] px-2 py-1 rounded-lg border border-slate-200 text-xs" />
           </td>
           <td class="px-2.5 py-2 text-right no-print">
-            <button type="button" data-del-woli="${i}" class="text-rose-500 hover:text-rose-700 font-bold">✕</button>
+            ${hasPendingDelete('woli', wo.id, i)
+              ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">Pending</span>'
+              : `<button type="button" data-del-woli="${i}" class="text-rose-500 hover:text-rose-700 font-bold">✕</button>`}
           </td>
         </tr>
       `).join('');
@@ -2837,6 +3176,10 @@ function doPost(e) {
       const wo = getSelectedWo();
       const idx = Number(btn.dataset.delWoli);
       if (!wo || !wo.woLineItems[idx]) return;
+      if (isVendorRole()) {
+        await submitVendorDeleteRequest({ itemType: 'woli', wo, itemId: idx, itemLabel: wo.woLineItems[idx].description || `Line #${idx + 1}` });
+        return;
+      }
       const ok = await confirmAction({ title: 'Delete Line Item?', message: `Remove "${wo.woLineItems[idx].description || 'Untitled line item'}" from this work order?` });
       if (!ok) return;
       wo.woLineItems.splice(idx, 1);
@@ -2964,7 +3307,7 @@ function doPost(e) {
             <td class="px-1.5 py-1.5"><textarea rows="1" data-bid-idx="${i}" data-bid-key="comments" class="bid-inp w-full min-w-[130px] px-2 py-1 border border-slate-200 rounded-lg bg-white text-xs resize-y">${escapeHtml(b.comments || '')}</textarea></td>
             <td class="px-1.5 py-1.5"><input type="text" value="${escapeHtml(b.completionQty ?? '')}" data-bid-idx="${i}" data-bid-key="completionQty" class="bid-inp w-14 px-2 py-1 border border-slate-200 rounded-lg bg-white text-xs" /></td>
             <td class="px-1.5 py-1.5"><textarea rows="1" data-bid-idx="${i}" data-bid-key="completionComments" class="bid-inp w-full min-w-[130px] px-2 py-1 border border-slate-200 rounded-lg bg-white text-xs resize-y">${escapeHtml(b.completionComments || '')}</textarea></td>
-            <td class="px-1.5 py-1.5 text-center no-print">${b.isCustom ? `<button type="button" data-del-bid="${i}" class="p-1 text-rose-500 hover:text-rose-700 font-bold">✕</button>` : ''}</td>
+            <td class="px-1.5 py-1.5 text-center no-print">${b.isCustom ? (hasPendingDelete('bid', wo.id, i) ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">Pending</span>' : `<button type="button" data-del-bid="${i}" class="p-1 text-rose-500 hover:text-rose-700 font-bold">✕</button>`) : ''}</td>
           </tr>
         `;
       }).join('');
@@ -3026,6 +3369,10 @@ function doPost(e) {
       const wo = getSelectedWo();
       const idx = Number(btn.dataset.delBid);
       if (!wo || !wo.bids[idx]) return;
+      if (isVendorRole()) {
+        await submitVendorDeleteRequest({ itemType: 'bid', wo, itemId: idx, itemLabel: wo.bids[idx].item || `Bid Line #${idx + 1}` });
+        return;
+      }
       const ok = await confirmAction({ title: 'Delete Bid Line?', message: `Remove bid line "${wo.bids[idx].item || 'Custom line'}"?` });
       if (!ok) return;
       wo.bids.splice(idx, 1);
@@ -3108,6 +3455,7 @@ function doPost(e) {
     function exportBidSheetAsJpg(mode) {
       const wo = getSelectedWo();
       if (!wo) return toast('No work order selected.', 'error');
+      if (isVendorRole() && mode === 'client') return toast('Client bid sheet export is restricted to admins.', 'error');
       const isClient = mode === 'client';
       const rows = (wo.bids || []).filter(b => b.checked || Number(b.qty) > 0 || (b.isCustom && (b.item || '').trim()));
       const width = 1400;
@@ -3129,19 +3477,22 @@ function doPost(e) {
       // Header Banner
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, 0, width, 96);
-      ctx.fillStyle = '#10b981';
-      ctx.fillRect(36, 26, 44, 44);
-      ctx.fillStyle = '#0f172a';
-      ctx.font = '900 26px Inter, Arial, sans-serif';
-      ctx.fillText('F', 49, 57);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(36, 20, 108, 56);
+      if (_brandLogoImg.complete && _brandLogoImg.naturalWidth) {
+        const ls = Math.min(96 / _brandLogoImg.naturalWidth, 46 / _brandLogoImg.naturalHeight);
+        const lw = _brandLogoImg.naturalWidth * ls;
+        const lh = _brandLogoImg.naturalHeight * ls;
+        ctx.drawImage(_brandLogoImg, 36 + (108 - lw) / 2, 20 + (56 - lh) / 2, lw, lh);
+      }
 
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 26px Inter, Arial, sans-serif';
       const heading = isClient ? (wo.bidSheetHeading || 'Client Bid Sheet — FIFOTech Preservation') : 'Contractor Bid Sheet — FIFOTech Preservation';
-      ctx.fillText(heading, 98, 48);
+      ctx.fillText(heading, 162, 48);
       ctx.fillStyle = '#94a3b8';
       ctx.font = '14px Inter, Arial, sans-serif';
-      ctx.fillText(`Generated: ${formatDateTime()}  |  LLC: ${wo.clientCode || 'FTL'}  |  Invoice: ${wo.invoiceNumber || '—'}`, 98, 72);
+      ctx.fillText(`Generated: ${formatDateTime()}  |  ${isClient ? `LLC: ${wo.clientCode || 'FTL'}  |  ` : ''}Invoice: ${wo.invoiceNumber || '—'}`, 162, 72);
 
       // Meta block
       ctx.fillStyle = '#f8fafc';
@@ -3293,7 +3644,7 @@ function doPost(e) {
             <td class="px-3 py-2 text-right font-bold text-slate-900 whitespace-nowrap contractor-col">${fmtMoney(contLine)}</td>
             <td class="px-3 py-2"><select data-inv-idx="${i}" data-inv-key="status" class="inv-inp px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white">${INVOICE_STATUSES.map(s => `<option value="${s}" ${inv.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
             <td class="px-3 py-2 text-center no-print"><button type="button" data-copy-inv="${i}" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10px] font-bold">Copy</button></td>
-            <td class="px-3 py-2 text-right no-print"><button type="button" data-del-inv="${i}" class="text-rose-500 font-bold hover:text-rose-700">✕</button></td>
+            <td class="px-3 py-2 text-right no-print">${hasPendingDelete('invoice', wo.id, i) ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">Pending</span>' : `<button type="button" data-del-inv="${i}" class="text-rose-500 font-bold hover:text-rose-700">✕</button>`}</td>
           </tr>
         `;
       }).join('');
@@ -3353,6 +3704,10 @@ function doPost(e) {
       if (dBtn) {
         const idx = Number(dBtn.dataset.delInv);
         if (!wo.invoices[idx]) return;
+        if (isVendorRole()) {
+          await submitVendorDeleteRequest({ itemType: 'invoice', wo, itemId: idx, itemLabel: wo.invoices[idx].description || `Invoice Line #${idx + 1}` });
+          return;
+        }
         const ok = await confirmAction({ title: 'Delete Invoice Line?', message: `Remove "${wo.invoices[idx].description || 'invoice line'}"?` });
         if (!ok) return;
         wo.invoices.splice(idx, 1);
@@ -3425,8 +3780,10 @@ function doPost(e) {
         const checked = selectedPhotoIds.has(p.id);
         const tag = p.tag || 'Before';
         const src = photoMemoryCache.get(p.id) || p.thumbDataUrl || p.thumbnailUrl || p.viewUrl || '';
+        const isPendingDel = hasPendingDelete('photo', wo.id, p.id);
         return `
-          <div class="relative rounded-xl border ${checked ? 'border-emerald-500 ring-2 ring-emerald-500/30' : 'border-slate-200'} bg-slate-50 overflow-hidden flex flex-col">
+          <div class="relative rounded-xl border ${isPendingDel ? 'border-amber-400 ring-2 ring-amber-300/60' : checked ? 'border-emerald-500 ring-2 ring-emerald-500/30' : 'border-slate-200'} bg-slate-50 overflow-hidden flex flex-col">
+            ${isPendingDel ? '<div class="absolute inset-x-0 bottom-[62px] z-10 bg-amber-500/95 text-white text-[9px] font-extrabold uppercase tracking-wide text-center py-0.5">Pending Admin Approval</div>' : ''}
             <div class="aspect-square bg-slate-200 overflow-hidden cursor-pointer" data-preview-photo="${escapeHtml(p.id)}">
               <img data-photo-id="${escapeHtml(p.id)}" src="${escapeHtml(src)}" alt="${escapeHtml(p.name || 'photo')}" class="w-full h-full object-cover" />
             </div>
@@ -3486,6 +3843,10 @@ function doPost(e) {
         const id = delBtn.dataset.delSinglePhoto;
         const p = (wo.photos || []).find(x => x.id === id);
         if (!p) return;
+        if (isVendorRole()) {
+          await submitVendorDeleteRequest({ itemType: 'photo', wo, itemId: id, itemLabel: `${p.tag || 'Photo'} — ${p.name || id}` });
+          return;
+        }
         const ok = await confirmAction({ title: 'Delete Photo?', message: `Delete "${p.name || 'this photo'}" from work order ${wo.woNumber}?` });
         if (!ok) return;
         state.tombstones.photo[id] = Date.now();
@@ -3660,6 +4021,7 @@ function doPost(e) {
       if (!wo || !photos.length) return toast('No photos found to download.', 'error');
       const stampEnabled = Boolean(document.getElementById('photoStampEnabledInput')?.checked);
       const stampDateVal = (document.getElementById('photoStampDateInput')?.value || todayIso()).trim();
+      if (typeof JSZip === 'undefined') return toast('JSZip library did not load (check internet connection).', 'error');
       const zip = new JSZip();
       let added = 0;
       for (let i = 0; i < photos.length; i++) {
@@ -3698,6 +4060,11 @@ function doPost(e) {
     document.getElementById('deleteSelectedPhotosBtn')?.addEventListener('click', async () => {
       const wo = getSelectedWo();
       if (!wo || !selectedPhotoIds.size) return toast('Select one or more photos first.', 'error');
+      if (isVendorRole()) {
+        const ids = Array.from(selectedPhotoIds);
+        await submitVendorDeleteRequest({ itemType: 'photos_bulk', wo, itemIds: ids, itemLabel: `${ids.length} selected photo(s)` });
+        return;
+      }
       const ok = await confirmAction({
         title: `Delete ${selectedPhotoIds.size} Selected Photo(s)?`,
         message: 'Selected photos will be removed from this work order and synced views.'
@@ -3720,6 +4087,11 @@ function doPost(e) {
     document.getElementById('deleteAllPhotosBtn')?.addEventListener('click', async () => {
       const wo = getSelectedWo();
       if (!wo || !(wo.photos || []).length) return;
+      if (isVendorRole()) {
+        const ids = wo.photos.map(p => p.id);
+        await submitVendorDeleteRequest({ itemType: 'photos_bulk', wo, itemIds: ids, itemLabel: `ALL ${ids.length} photo(s)` });
+        return;
+      }
       const ok = await confirmAction({
         title: `Delete ALL ${wo.photos.length} Photo(s)?`,
         message: `All photos attached to work order ${wo.woNumber} will be permanently deleted.`
@@ -3760,10 +4132,11 @@ function doPost(e) {
         const uploadedInfo = d.uploadedAt
           ? `Uploaded ${formatDateTime(d.uploadedAt)} by ${d.uploadedBy || 'Unknown'}`
           : 'Uploaded date unavailable';
+        const isPendingDoc = hasPendingDelete('doc', wo.id, d.id);
         return `
-          <div class="py-3 flex items-center justify-between gap-2 text-xs">
+          <div class="py-3 flex items-center justify-between gap-2 text-xs ${isPendingDoc ? 'bg-amber-50/70 -mx-2 px-2 rounded-xl' : ''}">
             <div class="min-w-0">
-              <p class="font-bold text-slate-900 truncate">${escapeHtml(d.name)}</p>
+              <p class="font-bold text-slate-900 truncate">${escapeHtml(d.name)} ${isPendingDoc ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[9px] font-bold uppercase">Pending Admin Approval</span>' : ''}</p>
               <p class="text-[10px] text-slate-500">${Math.round((Number(d.size) || 0) / 1024)} KB • ${escapeHtml(d.openUrl ? 'Google Drive' : 'Local Backup')}</p>
               <p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(uploadedInfo)}</p>
             </div>
@@ -3798,6 +4171,10 @@ function doPost(e) {
         const idx = Number(delBtn.dataset.delDoc);
         const doc = (wo.documents || [])[idx];
         if (!doc) return;
+        if (isVendorRole()) {
+          await submitVendorDeleteRequest({ itemType: 'doc', wo, itemId: doc.id, itemLabel: doc.name || doc.id });
+          return;
+        }
         const ok = await confirmAction({ title: 'Delete Document?', message: `Remove "${doc.name || 'this document'}" from work order ${wo.woNumber}?` });
         if (!ok) return;
         if (doc.id) {
@@ -3965,6 +4342,7 @@ function doPost(e) {
 
     document.getElementById('stampZipBtn')?.addEventListener('click', async () => {
       if (!stampedFiles.length) return;
+      if (typeof JSZip === 'undefined') return toast('JSZip library did not load (check internet connection).', 'error');
       const zip = new JSZip();
       stampedFiles.forEach(f => { const b64 = f.dataUrl.split(',')[1]; if (b64) zip.file(f.name, b64, { base64: true }); });
       const blob = await zip.generateAsync({ type: 'blob' });
@@ -4146,6 +4524,7 @@ function doPost(e) {
     // INIT
     // =========================================================================
     function renderAll() {
+      updateDeleteRequestBadgesAndBanners();
       renderDashboard();
       renderWorkspace();
       renderInvoiceReport();
