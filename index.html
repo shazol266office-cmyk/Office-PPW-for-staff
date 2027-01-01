@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FIFOTech Suite — 2027 Auto-Sync (Full)</title>
+  <title>FIFOTech Suite — All 795 WOs (2026+2027)</title>
   <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEX///////7+///+/v79/f34+fn09fXy8vLs7e7o6Oji6e3i4+Tc29zS1NXQ0NDI2eKp1OrLy8zDxsm/v8C4t7iRw+GYrb5Hvus/ruGeoaaRkZR9f4N4eHxGmdBDhcJQcpWuWNxeAAABYElEQVR42uVTV5LDIAxVlm6KESU2BnL/Y65w8rEze4QIPKg8ngpjgG8RlwQEBJkd2KwAkQGtbZNAJ4nto+AYuY0ertESqQziQVIl/BCAglcbo12jl/5WoZ4nAc5DLoAol1Ot6XQ1XS6/1H3egOOsKwUngGzNkGPPb0CNO3Gc9ZjbnxTEWD/qnLHuhNpmXE30u7JyzDN+iiTATtEa6wJAaBJC4HPOzTUNPjyerxoXR60rhbl6Wf3O14xXb5zU7fWRu0gcvQvOgexn711xzmB/x6dYN1XriXHGyLGXnml8jMP2pHB8sHuUQt0T15oSShD831NkZ6wxCMpaA35Z1iDnTimV1l0fsLiCmZmSMwuBICUkQhZMRd7U1jP0gUtvHRhjHUMXuM4uBW9XCVIIKdcWXAhG/YhlccHJI1YKTBiI+f5ywCBMQsSAnlyLQQttrNJUp9W0rNXSWaO1JofR3/LX/AJR8h7osBxUMQAAAABJRU5ErkJggg==" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -2752,6 +2752,8 @@ function doPost(e) {
           const mergedWos = mergeWorkOrdersPreservingLocalMedia(data.workOrders, state.workOrders, mergedTombstones);
           state.tombstones = mergedTombstones;
           state.workOrders = mergedWos;
+          seed2026DataIfNeeded();
+          seed2027DataIfNeeded();
           if (data.last2027SyncAt) state.last2027SyncAt = data.last2027SyncAt;
           if (Array.isArray(data.deleteRequests)) {
             state.deleteRequests = mergeDeleteRequests(data.deleteRequests, state.deleteRequests);
@@ -2768,10 +2770,10 @@ function doPost(e) {
               inv: { ...(data.sequences.inv || {}), ...(state.sequences.inv || {}) }
             };
           }
-          if (!state.selectedWoId || !mergedWos.some(w => w.id === state.selectedWoId)) {
-            state.selectedWoId = (data.selectedWoId && mergedWos.some(w => w.id === data.selectedWoId))
+          if (!state.selectedWoId || !state.workOrders.some(w => w.id === state.selectedWoId)) {
+            state.selectedWoId = (data.selectedWoId && state.workOrders.some(w => w.id === data.selectedWoId))
               ? data.selectedWoId
-              : (mergedWos[0]?.id || null);
+              : (state.workOrders[0]?.id || null);
           }
           saveLocal({ broadcast: false });
           renderAll();
@@ -5501,12 +5503,15 @@ function doPost(e) {
         });
         if (backfilled) saveLocal({ broadcast: false });
       }
-      // Only auto-seed when initializing fresh (never overwrite user edits or resurrect deleted WOs)
-      if (state.seeded2026At || (Array.isArray(state.workOrders) && state.workOrders.length > 0)) {
-        return backfilled;
-      }
+      // Non-destructive tombstone-safe merge: always restore any missing 2026 seeded WOs
+      // even when localStorage/cloud already contains older orders (never overwrite edits or resurrect tombstones).
       const tWo = (state.tombstones && state.tombstones.wo) || {};
-      const existingIds = new Set((state.workOrders || []).map(w => w.id));
+      const existingIds = new Set((state.workOrders || []).map(w => w && w.id).filter(Boolean));
+      const existingWoNums = new Set(
+        (state.workOrders || [])
+          .filter(w => w && w.woNumber)
+          .map(w => String(w.woNumber).trim().toLowerCase())
+      );
       const { llcs, clients, types, statuses, estStatuses, rows } = SEED_2026_DATA;
       let added = 0;
 
@@ -5514,9 +5519,10 @@ function doPost(e) {
         const r = rows[i];
         const woNumber = String(r[0] || '').trim();
         if (!woNumber) continue;
+        const normWoNum = woNumber.toLowerCase();
         const slug = woNumber.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20) || 'row';
         const id = `wo26_${i}_${slug}`;
-        if (tWo[id] || tWo[woNumber] || existingIds.has(id)) continue;
+        if (tWo[id] || tWo[woNumber] || existingIds.has(id) || existingWoNums.has(normWoNum)) continue;
 
         const llcCode = llcs[r[1]] || 'FTL';
         const clientName = clients[r[2]] || '';
@@ -5590,7 +5596,7 @@ function doPost(e) {
         state.updatedAt = state.seeded2026At;
         saveLocal({ broadcast: false });
       }
-      return added > 0;
+      return backfilled || added > 0;
     }
 
     // =========================================================================
@@ -5628,19 +5634,20 @@ function doPost(e) {
       ensureStateShape();
       const tWo = (state.tombstones && state.tombstones.wo) || {};
       const existingIds = new Set((state.workOrders || []).map(w => w && w.id));
-      const existing27Nums = new Set(
+      const existingWoNums = new Set(
         (state.workOrders || [])
-          .filter(w => w && w.source === 'sheet_2027' && w.woNumber)
-          .map(w => String(w.woNumber).trim())
+          .filter(w => w && w.woNumber)
+          .map(w => String(w.woNumber).trim().toLowerCase())
       );
       let added = 0;
       for (let i = 0; i < SEED_2027_DATA.length; i++) {
         const r = SEED_2027_DATA[i];
         const woNumber = String(r.woNumber || '').trim();
         if (!woNumber) continue;
+        const normWoNum = woNumber.toLowerCase();
         const slug = woNumber.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 28) || 'row';
         const id = `wo27_${slug}`;
-        if (tWo[id] || tWo[woNumber] || existingIds.has(id) || existing27Nums.has(woNumber)) continue;
+        if (tWo[id] || tWo[woNumber] || existingIds.has(id) || existingWoNums.has(normWoNum)) continue;
         const vProf = r.vendorName ? (state.vendorProfiles || []).find(v => {
           const vn = String(v.name || '').toLowerCase();
           const cur = r.vendorName.toLowerCase();
