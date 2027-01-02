@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Curbline" />
 <link rel="apple-touch-icon" href="icon-192.png" />
-<title>Curbline Full Review v2 (795 WOs)</title>
+<title>Curbline Full Review v3 (795 WOs)</title>
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAE20lEQVR42tVWa2xUVRCemXPuvbtboN0+ABPB2BBQGiSa1gbTqFETfBCFSEzUWkj0B5oIMZg0oTUGA1EEahDDw5oAJWiMkIAUTSEiqMUHRmKMQZEWeRXZbtnL8trt3jPjj7u73W63JVH54cnmJnfvOfOdmfnmm0ERgRu5CG7w0sN9MMYopQDgRM/pTw90fH3kh+NnTsYuuSZlBAAQEAD8B/gxQBQQEEdbXXu+HQlAAIRZKfXHqRMt21r3dO6PRHsR0bIsRYowbdCHEfDf0UdDYQYeyQMRERAi+mDnR01r34q6sZLRY0pGjWEQFgZBRABmQf/uA35k3okGh53yrLMwIS1evXTBskYjPLa0XBEZNobZj0t/KqVIZYmBWdOS8UuGT7JhVqQa177ZsnVjRbhMIRnj+Uc0Kc94yUSioiTsXolrIsw5iCCAeB0WGWO0Ulvat69q2zB+7HjPGBFJW1f60tXLALCm8Y1Dm3c9PXN274WoACgiEQERAZTszQcDYbYORORs5K/qZx9Nev2WtoQZBJBQKep1Y9Mm3fZ+04qaqun+5vXb25asW9mfSI4uKvKMgWyiRQK2c6bjxwIeIOKajzdFYlFH28wsAKSJmSN9fQ2z5h5o/aSmarrvlmF+cW5Dx9qtk26eGHUvaEtrpSwiRYqUUloV9uBcNFL3/Bw3fpGQQERbVvzaFduyly949aWn5gGAYaMofdgznlY6duniKy1L23bv0ET+HUE4YDvxb34vQNP2g/t6zp0rLi42whpVpK/3jilVra+trL59mjGGiLLWAUArbdiERxdvfr1lxtQ79x8+FAqFBISZLVRDiC8iIvXNC4N3V45/YHr4vqlQPeG55kUXLsZEJOWlZJjFzIZZRlwDHvx2sttxHM94RU7o3cZl9Y/MyVBrWDlBRBAwbPL+z/V1IMmR3vPaUh5IRVnZd0cOz178wocdu5RSQ88PxgBFKu9XWCr6+/tFwNK6++zJo13HEm5syi2Vz8x84l/K+QCAEwomL19GFlvbo8JFUYCg7QAAM3s+ySW/iPI1MrNHK1UAoHxM2HVdy7ZFxBjjGeNf3bas/8aDyRNuPdp1LOA42cpgZgDo+OLgz78cDTgBEcl1QDAjcBmFQEBhIUUvL5hfAOChe+7d+dXegfYBYAwDwI6dn7e+t1GXlJuUlxeSIRFD8EwwFCgM8Fjdg8vL18RcV1tWOqQKDZuG+idn1N5l27awQE4Dy+OSAIIwCGitC4doXGn5nPsffmdb67iyCl8jg05AkaqrramrrfnHORikpj3R87XzHr929aqldCKVnDyxsmrSlJTnCYuv/+m9AuD3ypwYCaQ7gqWsTUtXFwDwtaytffv85kXjKsaySCKZSCSTksvPnKwKZs1jFkBYgrYT7ywkdkRkjGmYNffX7mNvt62/KVwRdAIhJyCAvq00iyRtXRBRMmyCdLcGloDjFM4BAhKRYbNi4RIWWb1pXWlJ2LZsw8ZPr+QEx8dCkcyMkQEQyZMWyhMvImLmlYua1jevsBw74vYZ4ykiIsLsmAKAIiQyEHoEzE1QwSTnzUVE1N1zatWWDe0H90XjMQTUSimlcHi5EEQQCdh2z96fRgIYOtl91rn/y+87j5/+070S9/xyE/FHo/zaZgk4TtfuQ9cH+N8Mvzcc4G9fBLrNZYqk+AAAAABJRU5ErkJggg==" />
 <script src="https://cdn.tailwindcss.com"></script>
 
@@ -1776,7 +1776,7 @@ selectedWoId: null,
 clientCodes: JSON.parse(JSON.stringify(DEFAULT_CLIENT_CODES)),
 vendorProfiles: JSON.parse(JSON.stringify(DEFAULT_VENDOR_PROFILES)),
 sequences: { wo: {}, inv: {} },
-tombstones: { wo: {}, photo: {}, doc: {} },
+tombstones: { wo: {}, photo: {}, doc: {}, note: {}, woNote: {} },
 deleteRequests: [],
 updatedAt: ''
 };
@@ -2488,8 +2488,8 @@ document.body.appendChild(script);
 }
 // Tombstone-aware & updatedAt-aware merge (prevents resurrecting deleted items!)
 function mergeTombstones(cloudT, localT) {
-const res = { wo: {}, photo: {}, doc: {} };
-['wo', 'photo', 'doc'].forEach(k => {
+const res = { wo: {}, photo: {}, doc: {}, note: {}, woNote: {} };
+['wo', 'photo', 'doc', 'note', 'woNote'].forEach(k => {
 const c = (cloudT && cloudT[k]) || {};
 const l = (localT && localT[k]) || {};
 const keys = new Set([...Object.keys(c), ...Object.keys(l)]);
@@ -2499,10 +2499,33 @@ res[k][id] = Math.max(Number(c[id]) || 0, Number(l[id]) || 0);
 });
 return res;
 }
+function unionMergeById(cloudArr, localArr, tombstoneMap) {
+const tMap = tombstoneMap || {};
+const itemMap = new Map();
+const getTs = (obj) => Number(obj && (obj.updatedAt || (obj.createdAt ? new Date(obj.createdAt).getTime() : 0))) || 0;
+(Array.isArray(cloudArr) ? cloudArr : []).forEach(ci => {
+if (!ci || !ci.id || tMap[ci.id]) return;
+itemMap.set(ci.id, ci);
+});
+(Array.isArray(localArr) ? localArr : []).forEach(li => {
+if (!li || !li.id || tMap[li.id]) return;
+const ci = itemMap.get(li.id);
+if (!ci) {
+itemMap.set(li.id, li);
+} else {
+const newer = getTs(li) > getTs(ci) ? li : ci;
+const older = newer === li ? ci : li;
+itemMap.set(li.id, { ...older, ...newer });
+}
+});
+return Array.from(itemMap.values());
+}
 function mergeWorkOrdersPreservingLocalMedia(cloudWos, localWos, tombstones) {
 const tWo = (tombstones && tombstones.wo) || {};
 const tPhoto = (tombstones && tombstones.photo) || {};
 const tDoc = (tombstones && tombstones.doc) || {};
+const tNote = (tombstones && tombstones.note) || {};
+const tWoNote = (tombstones && tombstones.woNote) || {};
 const merged = [];
 const localMap = new Map((localWos || []).map(w => [w.id, w]));
 const seenIds = new Set();
@@ -2515,61 +2538,83 @@ const lWo = localMap.get(cWo.id);
 if (!lWo) {
 merged.push({
 ...cWo,
-photos: (cWo.photos || []).filter(p => !tPhoto[p.id]),
-documents: (cWo.documents || []).filter(d => !tDoc[d.id])
+photos: (cWo.photos || []).filter(p => p && p.id && !tPhoto[p.id]),
+documents: (cWo.documents || []).filter(d => d && d.id && !tDoc[d.id]),
+noteEntries: (cWo.noteEntries || []).filter(n => n && n.id && !tNote[n.id]),
+woNoteEntries: (cWo.woNoteEntries || []).filter(n => n && n.id && !tWoNote[n.id])
 });
 return;
 }
 const lTs = Number(lWo.updatedAt) || 0;
 const baseWo = lTs > cTs ? lWo : cWo;
-// Merge photos honoring tombstones & preserving local thumbnails/drive URLs
-const localPhotos = new Map((lWo.photos || []).map(p => [p.id, p]));
+// Additive union merge photos honoring tombstones, per-item updatedAt, thumbnails & drive URLs
+const localPhotos = new Map((lWo.photos || []).filter(p => p && p.id).map(p => [p.id, p]));
 const photoMap = new Map();
 (cWo.photos || []).forEach(cp => {
-if (!cp || !cp.id) return;
-if (tPhoto[cp.id]) return;
+if (!cp || !cp.id || tPhoto[cp.id]) return;
 const lp = localPhotos.get(cp.id);
-photoMap.set(cp.id, lp ? {
-...cp,
-tag: (lTs > cTs ? lp.tag : cp.tag) || 'Before',
-thumbDataUrl: cp.thumbDataUrl || lp.thumbDataUrl || '',
-driveId: cp.driveId || lp.driveId || '',
-viewUrl: cp.viewUrl || lp.viewUrl || '',
-thumbnailUrl: cp.thumbnailUrl || lp.thumbnailUrl || '',
-openUrl: cp.openUrl || lp.openUrl || ''
-} : cp);
+if (!lp) { photoMap.set(cp.id, cp); return; }
+const lpTs = Number(lp.updatedAt) || 0;
+const cpTs = Number(cp.updatedAt) || 0;
+const newer = lpTs > cpTs ? lp : cp;
+const older = newer === lp ? cp : lp;
+photoMap.set(cp.id, {
+...older,
+...newer,
+tag: newer.tag || older.tag || 'Before',
+thumbDataUrl: newer.thumbDataUrl || older.thumbDataUrl || '',
+driveId: newer.driveId || older.driveId || '',
+viewUrl: newer.viewUrl || older.viewUrl || '',
+thumbnailUrl: newer.thumbnailUrl || older.thumbnailUrl || '',
+openUrl: newer.openUrl || older.openUrl || ''
+});
 });
 (lWo.photos || []).forEach(lp => {
-if (!lp || !lp.id) return;
-if (tPhoto[lp.id]) return;
+if (!lp || !lp.id || tPhoto[lp.id]) return;
 if (!photoMap.has(lp.id)) photoMap.set(lp.id, lp);
 });
-// Merge documents honoring tombstones
+// Additive union merge documents honoring tombstones & per-item updatedAt
+const localDocs = new Map((lWo.documents || []).filter(d => d && d.id).map(d => [d.id, d]));
 const docMap = new Map();
 (cWo.documents || []).forEach(cd => {
-if (!cd || !cd.id) return;
-if (tDoc[cd.id]) return;
-docMap.set(cd.id, cd);
+if (!cd || !cd.id || tDoc[cd.id]) return;
+const ld = localDocs.get(cd.id);
+if (!ld) { docMap.set(cd.id, cd); return; }
+const ldTs = Number(ld.updatedAt) || 0;
+const cdTs = Number(cd.updatedAt) || 0;
+const newer = ldTs > cdTs ? ld : cd;
+const older = newer === ld ? cd : ld;
+docMap.set(cd.id, {
+...older,
+...newer,
+driveId: newer.driveId || older.driveId || '',
+openUrl: newer.openUrl || older.openUrl || ''
+});
 });
 (lWo.documents || []).forEach(ld => {
-if (!ld || !ld.id) return;
-if (tDoc[ld.id]) return;
+if (!ld || !ld.id || tDoc[ld.id]) return;
 if (!docMap.has(ld.id)) docMap.set(ld.id, ld);
 });
+// Additive union merge Property Notes & Work Order Notes honoring tombstones
+const mergedNoteEntries = unionMergeById(cWo.noteEntries, lWo.noteEntries, tNote);
+const mergedWoNoteEntries = unionMergeById(cWo.woNoteEntries, lWo.woNoteEntries, tWoNote);
 merged.push({
 ...baseWo,
 photos: Array.from(photoMap.values()),
-documents: Array.from(docMap.values())
+documents: Array.from(docMap.values()),
+noteEntries: mergedNoteEntries,
+woNoteEntries: mergedWoNoteEntries
 });
 });
 (localWos || []).forEach(lWo => {
 if (!lWo || !lWo.id || seenIds.has(lWo.id)) return;
-const lTs = Number(lWo.updatedAt) || 0;
 if (tWo[lWo.id]) return;
 merged.unshift({
 ...lWo,
-photos: (lWo.photos || []).filter(p => !tPhoto[p.id]),
-documents: (lWo.documents || []).filter(d => !tDoc[d.id])
+photos: (lWo.photos || []).filter(p => p && p.id && !tPhoto[p.id]),
+documents: (lWo.documents || []).filter(d => d && d.id && !tDoc[d.id]),
+noteEntries: (lWo.noteEntries || []).filter(n => n && n.id && !tNote[n.id]),
+woNoteEntries: (lWo.woNoteEntries || []).filter(n => n && n.id && !tWoNote[n.id])
 });
 });
 return merged;
@@ -5229,9 +5274,12 @@ title: 'Delete Property Note?',
 message: 'Remove this property note? It will be removed from every work order at this property address.'
 });
 if (!ok) return;
+if (!state.tombstones) state.tombstones = { wo: {}, photo: {}, doc: {}, note: {}, woNote: {} };
+if (!state.tombstones.note) state.tombstones.note = {};
+state.tombstones.note[noteId] = Date.now();
 targetWo.noteEntries = targetWo.noteEntries.filter(n => n && n.id !== noteId);
 touchWo(targetWo);
-saveToCloud();
+await saveToCloud();
 renderPropertyNotes();
 toast('Property note deleted.', 'success');
 return;
@@ -5254,13 +5302,16 @@ title: 'Delete Work Order Note?',
 message: `Remove this note from work order ${wo.woNumber || wo.id}?`
 });
 if (!ok) return;
+if (!state.tombstones) state.tombstones = { wo: {}, photo: {}, doc: {}, note: {}, woNote: {} };
+if (!state.tombstones.woNote) state.tombstones.woNote = {};
+state.tombstones.woNote[noteId] = Date.now();
 wo.woNoteEntries = wo.woNoteEntries.filter(n => n && n.id !== noteId);
 touchWo(wo);
-saveToCloud();
+await saveToCloud();
 renderWorkOrderNotes();
 toast('Work order note deleted.', 'success');
 });
-document.getElementById('addJobNoteBtn')?.addEventListener('click', () => {
+document.getElementById('addJobNoteBtn')?.addEventListener('click', async () => {
 const wo = getSelectedWo();
 if (!wo) return;
 const inp = document.getElementById('wsNewNoteInput');
@@ -5274,15 +5325,21 @@ id: 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
 text,
 author,
 authorEmail: u.email || '',
-createdAt: new Date().toISOString()
+authorRole: isVendorRole() ? 'vendor' : 'admin',
+createdAt: new Date().toISOString(),
+updatedAt: Date.now()
 });
 if (inp) inp.value = '';
 touchWo(wo);
-saveToCloud();
+const syncRes = await saveToCloud();
 renderPropertyNotes();
-toast('Property note posted.', 'success');
+if (syncRes && syncRes.ok) {
+toast('Property note posted & synced.', 'success');
+} else {
+toast('Property note saved locally (cloud sync pending).', 'info');
+}
 });
-document.getElementById('addWoNoteBtn')?.addEventListener('click', () => {
+document.getElementById('addWoNoteBtn')?.addEventListener('click', async () => {
 const wo = getSelectedWo();
 if (!wo) return;
 const inp = document.getElementById('wsNewWoNoteInput');
@@ -5296,13 +5353,19 @@ id: 'wonote_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
 text,
 author,
 authorEmail: u.email || '',
-createdAt: new Date().toISOString()
+authorRole: isVendorRole() ? 'vendor' : 'admin',
+createdAt: new Date().toISOString(),
+updatedAt: Date.now()
 });
 if (inp) inp.value = '';
 touchWo(wo);
-saveToCloud();
+const syncRes = await saveToCloud();
 renderWorkOrderNotes();
-toast('Work order note posted.', 'success');
+if (syncRes && syncRes.ok) {
+toast('Work order note posted & synced.', 'success');
+} else {
+toast('Work order note saved locally (cloud sync pending).', 'info');
+}
 });
 // =========================================================================
 // BULK PHOTO STAMPER
