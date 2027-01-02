@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Curbline" />
 <link rel="apple-touch-icon" href="icon-192.png" />
-<title>Curbline Full Review v3 (795 WOs)</title>
+<title>Curbline Full Review v4 (795 WOs)</title>
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAE20lEQVR42tVWa2xUVRCemXPuvbtboN0+ABPB2BBQGiSa1gbTqFETfBCFSEzUWkj0B5oIMZg0oTUGA1EEahDDw5oAJWiMkIAUTSEiqMUHRmKMQZEWeRXZbtnL8trt3jPjj7u73W63JVH54cnmJnfvOfOdmfnmm0ERgRu5CG7w0sN9MMYopQDgRM/pTw90fH3kh+NnTsYuuSZlBAAQEAD8B/gxQBQQEEdbXXu+HQlAAIRZKfXHqRMt21r3dO6PRHsR0bIsRYowbdCHEfDf0UdDYQYeyQMRERAi+mDnR01r34q6sZLRY0pGjWEQFgZBRABmQf/uA35k3okGh53yrLMwIS1evXTBskYjPLa0XBEZNobZj0t/KqVIZYmBWdOS8UuGT7JhVqQa177ZsnVjRbhMIRnj+Uc0Kc94yUSioiTsXolrIsw5iCCAeB0WGWO0Ulvat69q2zB+7HjPGBFJW1f60tXLALCm8Y1Dm3c9PXN274WoACgiEQERAZTszQcDYbYORORs5K/qZx9Nev2WtoQZBJBQKep1Y9Mm3fZ+04qaqun+5vXb25asW9mfSI4uKvKMgWyiRQK2c6bjxwIeIOKajzdFYlFH28wsAKSJmSN9fQ2z5h5o/aSmarrvlmF+cW5Dx9qtk26eGHUvaEtrpSwiRYqUUloV9uBcNFL3/Bw3fpGQQERbVvzaFduyly949aWn5gGAYaMofdgznlY6duniKy1L23bv0ET+HUE4YDvxb34vQNP2g/t6zp0rLi42whpVpK/3jilVra+trL59mjGGiLLWAUArbdiERxdvfr1lxtQ79x8+FAqFBISZLVRDiC8iIvXNC4N3V45/YHr4vqlQPeG55kUXLsZEJOWlZJjFzIZZRlwDHvx2sttxHM94RU7o3cZl9Y/MyVBrWDlBRBAwbPL+z/V1IMmR3vPaUh5IRVnZd0cOz178wocdu5RSQ88PxgBFKu9XWCr6+/tFwNK6++zJo13HEm5syi2Vz8x84l/K+QCAEwomL19GFlvbo8JFUYCg7QAAM3s+ySW/iPI1MrNHK1UAoHxM2HVdy7ZFxBjjGeNf3bas/8aDyRNuPdp1LOA42cpgZgDo+OLgz78cDTgBEcl1QDAjcBmFQEBhIUUvL5hfAOChe+7d+dXegfYBYAwDwI6dn7e+t1GXlJuUlxeSIRFD8EwwFCgM8Fjdg8vL18RcV1tWOqQKDZuG+idn1N5l27awQE4Dy+OSAIIwCGitC4doXGn5nPsffmdb67iyCl8jg05AkaqrramrrfnHORikpj3R87XzHr929aqldCKVnDyxsmrSlJTnCYuv/+m9AuD3ypwYCaQ7gqWsTUtXFwDwtaytffv85kXjKsaySCKZSCSTksvPnKwKZs1jFkBYgrYT7ywkdkRkjGmYNffX7mNvt62/KVwRdAIhJyCAvq00iyRtXRBRMmyCdLcGloDjFM4BAhKRYbNi4RIWWb1pXWlJ2LZsw8ZPr+QEx8dCkcyMkQEQyZMWyhMvImLmlYua1jevsBw74vYZ4ykiIsLsmAKAIiQyEHoEzE1QwSTnzUVE1N1zatWWDe0H90XjMQTUSimlcHi5EEQQCdh2z96fRgIYOtl91rn/y+87j5/+070S9/xyE/FHo/zaZgk4TtfuQ9cH+N8Mvzcc4G9fBLrNZYqk+AAAAABJRU5ErkJggg==" />
 <script src="https://cdn.tailwindcss.com"></script>
 
@@ -1776,7 +1776,7 @@ selectedWoId: null,
 clientCodes: JSON.parse(JSON.stringify(DEFAULT_CLIENT_CODES)),
 vendorProfiles: JSON.parse(JSON.stringify(DEFAULT_VENDOR_PROFILES)),
 sequences: { wo: {}, inv: {} },
-tombstones: { wo: {}, photo: {}, doc: {}, note: {}, woNote: {} },
+tombstones: { wo: {}, photo: {}, doc: {}, note: {}, woNote: {}, bid: {}, lineItem: {}, invoice: {}, payment: {} },
 deleteRequests: [],
 updatedAt: ''
 };
@@ -2056,9 +2056,17 @@ if (CLOSED_OR_EXCLUDED_OVERDUE_STATUSES.has(status)) return false;
 const due = String(wo.dueDate).slice(0, 10);
 return Boolean(due) && due < todayIso();
 }
-function touchWo(wo) {
+function touchWo(wo, fields) {
 const now = Date.now();
-if (wo) wo.updatedAt = now;
+if (wo) {
+wo.updatedAt = now;
+if (!wo._fieldTs || typeof wo._fieldTs !== 'object') wo._fieldTs = {};
+if (Array.isArray(fields)) {
+fields.forEach(f => { if (f) wo._fieldTs[f] = now; });
+} else if (typeof fields === 'string' && fields) {
+wo._fieldTs[fields] = now;
+}
+}
 state.updatedAt = new Date(now).toISOString();
 }
 // =========================================================================
@@ -2440,6 +2448,17 @@ chunks
 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 const json = await resp.json();
 if (json && json.ok) {
+if (Array.isArray(json.workOrders)) {
+const mt = mergeTombstones(json.tombstones, state.tombstones);
+state.tombstones = mt;
+state.workOrders = mergeWorkOrdersPreservingLocalMedia(json.workOrders, state.workOrders, mt);
+if (Array.isArray(json.deleteRequests)) state.deleteRequests = mergeDeleteRequests(json.deleteRequests, state.deleteRequests);
+if (Array.isArray(json.clientCodes)) state.clientCodes = unionMergeTopLevelByKey(json.clientCodes, state.clientCodes, c => c && (c.code || c.id));
+if (Array.isArray(json.vendorProfiles)) state.vendorProfiles = unionMergeTopLevelByKey(json.vendorProfiles, state.vendorProfiles, v => v && (String(v.email || '').toLowerCase() || v.id));
+if (json.settings && typeof json.settings === 'object') state.settings = mergeSettingsLww(json.settings, state.settings);
+saveLocal({ broadcast: true });
+renderAll();
+}
 setSyncIndicator(`Synced (${chunks.length}c)`, 'emerald');
 return { ok: true, chunks: chunks.length };
 }
@@ -2487,9 +2506,23 @@ document.body.appendChild(script);
 });
 }
 // Tombstone-aware & updatedAt-aware merge (prevents resurrecting deleted items!)
+const NESTED_WO_COLLECTIONS = [
+['photos', 'photo'],
+['documents', 'doc'],
+['noteEntries', 'note'],
+['woNoteEntries', 'woNote'],
+['bids', 'bid'],
+['woLineItems', 'lineItem'],
+['lineItems', 'lineItem'],
+['invoices', 'invoice'],
+['payments', 'payment']
+];
+const NESTED_WO_KEYS = new Set(NESTED_WO_COLLECTIONS.map(p => p[0]).concat(['_fieldTs']));
 function mergeTombstones(cloudT, localT) {
-const res = { wo: {}, photo: {}, doc: {}, note: {}, woNote: {} };
-['wo', 'photo', 'doc', 'note', 'woNote'].forEach(k => {
+const keysList = ['wo', 'photo', 'doc', 'note', 'woNote', 'bid', 'lineItem', 'invoice', 'payment'];
+const res = {};
+keysList.forEach(k => {
+res[k] = {};
 const c = (cloudT && cloudT[k]) || {};
 const l = (localT && localT[k]) || {};
 const keys = new Set([...Object.keys(c), ...Object.keys(l)]);
@@ -2498,6 +2531,85 @@ res[k][id] = Math.max(Number(c[id]) || 0, Number(l[id]) || 0);
 });
 });
 return res;
+}
+function mergeWorkOrderFields(localWo, cloudWo) {
+const lWo = localWo || {};
+const cWo = cloudWo || {};
+const lWoTs = Number(lWo.updatedAt) || 0;
+const cWoTs = Number(cWo.updatedAt) || 0;
+const lFt = (lWo._fieldTs && typeof lWo._fieldTs === 'object') ? lWo._fieldTs : {};
+const cFt = (cWo._fieldTs && typeof cWo._fieldTs === 'object') ? cWo._fieldTs : {};
+const out = {};
+const mergedFt = {};
+const allKeys = new Set([...Object.keys(cWo), ...Object.keys(lWo)]);
+allKeys.forEach(k => {
+if (NESTED_WO_KEYS.has(k)) return;
+const lHas = Object.prototype.hasOwnProperty.call(lWo, k);
+const cHas = Object.prototype.hasOwnProperty.call(cWo, k);
+if (lHas && !cHas) {
+out[k] = lWo[k];
+if (lFt[k]) mergedFt[k] = Number(lFt[k]) || 0;
+return;
+}
+if (cHas && !lHas) {
+out[k] = cWo[k];
+if (cFt[k]) mergedFt[k] = Number(cFt[k]) || 0;
+return;
+}
+const lt = Number(lFt[k]) || 0;
+const ct = Number(cFt[k]) || 0;
+if (lt > ct) {
+out[k] = lWo[k];
+mergedFt[k] = lt;
+} else if (ct > lt) {
+out[k] = cWo[k];
+mergedFt[k] = ct;
+} else {
+out[k] = lWoTs > cWoTs ? lWo[k] : cWo[k];
+if (lt || ct) mergedFt[k] = Math.max(lt, ct);
+}
+});
+out._fieldTs = mergedFt;
+out.updatedAt = Math.max(lWoTs, cWoTs, ...Object.values(mergedFt).map(v => Number(v) || 0), 0);
+return out;
+}
+function unionMergeTopLevelByKey(cloudArr, localArr, keyFn) {
+const map = new Map();
+const getTs = (o) => Number(o && (o.updatedAt || 0)) || 0;
+(Array.isArray(cloudArr) ? cloudArr : []).forEach(c => {
+const k = keyFn(c);
+if (!k) return;
+map.set(k, c);
+});
+(Array.isArray(localArr) ? localArr : []).forEach(l => {
+const k = keyFn(l);
+if (!k) return;
+const c = map.get(k);
+if (!c) map.set(k, l);
+else map.set(k, getTs(l) > getTs(c) ? { ...c, ...l } : { ...l, ...c });
+});
+return Array.from(map.values());
+}
+function mergeSettingsLww(cloudS, localS) {
+const c = (cloudS && typeof cloudS === 'object') ? cloudS : {};
+const l = (localS && typeof localS === 'object') ? localS : {};
+const cFt = (c._fieldTs && typeof c._fieldTs === 'object') ? c._fieldTs : {};
+const lFt = (l._fieldTs && typeof l._fieldTs === 'object') ? l._fieldTs : {};
+const out = {};
+const mFt = {};
+new Set([...Object.keys(c), ...Object.keys(l)]).forEach(k => {
+if (k === '_fieldTs') return;
+const lt = Number(lFt[k]) || 0;
+const ct = Number(cFt[k]) || 0;
+if (lt > ct) { out[k] = l[k]; mFt[k] = lt; }
+else if (ct > lt) { out[k] = c[k]; mFt[k] = ct; }
+else {
+out[k] = Object.prototype.hasOwnProperty.call(l, k) ? l[k] : c[k];
+if (lt || ct) mFt[k] = Math.max(lt, ct);
+}
+});
+if (Object.keys(mFt).length) out._fieldTs = mFt;
+return out;
 }
 function unionMergeById(cloudArr, localArr, tombstoneMap) {
 const tMap = tombstoneMap || {};
@@ -2526,13 +2638,16 @@ const tPhoto = (tombstones && tombstones.photo) || {};
 const tDoc = (tombstones && tombstones.doc) || {};
 const tNote = (tombstones && tombstones.note) || {};
 const tWoNote = (tombstones && tombstones.woNote) || {};
+const tBid = (tombstones && tombstones.bid) || {};
+const tLi = (tombstones && tombstones.lineItem) || {};
+const tInv = (tombstones && tombstones.invoice) || {};
+const tPay = (tombstones && tombstones.payment) || {};
 const merged = [];
 const localMap = new Map((localWos || []).map(w => [w.id, w]));
 const seenIds = new Set();
 (cloudWos || []).forEach(cWo => {
 if (!cWo || !cWo.id) return;
-const cTs = Number(cWo.updatedAt) || 0;
-if (tWo[cWo.id]) return; // Authoritative tombstone — never resurrect deleted WO (immune to clock skew).
+if (tWo[cWo.id]) return;
 seenIds.add(cWo.id);
 const lWo = localMap.get(cWo.id);
 if (!lWo) {
@@ -2541,13 +2656,18 @@ merged.push({
 photos: (cWo.photos || []).filter(p => p && p.id && !tPhoto[p.id]),
 documents: (cWo.documents || []).filter(d => d && d.id && !tDoc[d.id]),
 noteEntries: (cWo.noteEntries || []).filter(n => n && n.id && !tNote[n.id]),
-woNoteEntries: (cWo.woNoteEntries || []).filter(n => n && n.id && !tWoNote[n.id])
+woNoteEntries: (cWo.woNoteEntries || []).filter(n => n && n.id && !tWoNote[n.id]),
+bids: (cWo.bids || []).filter(b => !b || !b.id || !tBid[b.id]),
+woLineItems: (cWo.woLineItems || []).filter(x => !x || !x.id || !tLi[x.id]),
+...(Array.isArray(cWo.lineItems) ? { lineItems: cWo.lineItems.filter(x => !x || !x.id || !tLi[x.id]) } : {}),
+invoices: (cWo.invoices || []).filter(x => !x || !x.id || !tInv[x.id]),
+...(Array.isArray(cWo.payments) ? { payments: cWo.payments.filter(x => !x || !x.id || !tPay[x.id]) } : {})
 });
 return;
 }
-const lTs = Number(lWo.updatedAt) || 0;
-const baseWo = lTs > cTs ? lWo : cWo;
-// Additive union merge photos honoring tombstones, per-item updatedAt, thumbnails & drive URLs
+// Per-field LWW scalar merge
+const baseMerged = mergeWorkOrderFields(lWo, cWo);
+// Photos union-merge preserving thumbnails & Drive URLs + per-item updatedAt
 const localPhotos = new Map((lWo.photos || []).filter(p => p && p.id).map(p => [p.id, p]));
 const photoMap = new Map();
 (cWo.photos || []).forEach(cp => {
@@ -2573,7 +2693,7 @@ openUrl: newer.openUrl || older.openUrl || ''
 if (!lp || !lp.id || tPhoto[lp.id]) return;
 if (!photoMap.has(lp.id)) photoMap.set(lp.id, lp);
 });
-// Additive union merge documents honoring tombstones & per-item updatedAt
+// Documents union-merge honoring tombstones & per-item updatedAt
 const localDocs = new Map((lWo.documents || []).filter(d => d && d.id).map(d => [d.id, d]));
 const docMap = new Map();
 (cWo.documents || []).forEach(cd => {
@@ -2595,16 +2715,23 @@ openUrl: newer.openUrl || older.openUrl || ''
 if (!ld || !ld.id || tDoc[ld.id]) return;
 if (!docMap.has(ld.id)) docMap.set(ld.id, ld);
 });
-// Additive union merge Property Notes & Work Order Notes honoring tombstones
-const mergedNoteEntries = unionMergeById(cWo.noteEntries, lWo.noteEntries, tNote);
-const mergedWoNoteEntries = unionMergeById(cWo.woNoteEntries, lWo.woNoteEntries, tWoNote);
-merged.push({
-...baseWo,
+const outWo = {
+...baseMerged,
 photos: Array.from(photoMap.values()),
 documents: Array.from(docMap.values()),
-noteEntries: mergedNoteEntries,
-woNoteEntries: mergedWoNoteEntries
-});
+noteEntries: unionMergeById(cWo.noteEntries, lWo.noteEntries, tNote),
+woNoteEntries: unionMergeById(cWo.woNoteEntries, lWo.woNoteEntries, tWoNote),
+bids: unionMergeById(cWo.bids, lWo.bids, tBid),
+woLineItems: unionMergeById(cWo.woLineItems, lWo.woLineItems, tLi),
+invoices: unionMergeById(cWo.invoices, lWo.invoices, tInv)
+};
+if (Array.isArray(cWo.lineItems) || Array.isArray(lWo.lineItems)) {
+outWo.lineItems = unionMergeById(cWo.lineItems, lWo.lineItems, tLi);
+}
+if (Array.isArray(cWo.payments) || Array.isArray(lWo.payments)) {
+outWo.payments = unionMergeById(cWo.payments, lWo.payments, tPay);
+}
+merged.push(outWo);
 });
 (localWos || []).forEach(lWo => {
 if (!lWo || !lWo.id || seenIds.has(lWo.id)) return;
@@ -2614,7 +2741,12 @@ merged.unshift({
 photos: (lWo.photos || []).filter(p => p && p.id && !tPhoto[p.id]),
 documents: (lWo.documents || []).filter(d => d && d.id && !tDoc[d.id]),
 noteEntries: (lWo.noteEntries || []).filter(n => n && n.id && !tNote[n.id]),
-woNoteEntries: (lWo.woNoteEntries || []).filter(n => n && n.id && !tWoNote[n.id])
+woNoteEntries: (lWo.woNoteEntries || []).filter(n => n && n.id && !tWoNote[n.id]),
+bids: (lWo.bids || []).filter(b => !b || !b.id || !tBid[b.id]),
+woLineItems: (lWo.woLineItems || []).filter(x => !x || !x.id || !tLi[x.id]),
+...(Array.isArray(lWo.lineItems) ? { lineItems: lWo.lineItems.filter(x => !x || !x.id || !tLi[x.id]) } : {}),
+invoices: (lWo.invoices || []).filter(x => !x || !x.id || !tInv[x.id]),
+...(Array.isArray(lWo.payments) ? { payments: lWo.payments.filter(x => !x || !x.id || !tPay[x.id]) } : {})
 });
 });
 return merged;
@@ -2643,11 +2775,14 @@ if (data.last2027SyncAt) state.last2027SyncAt = data.last2027SyncAt;
 if (Array.isArray(data.deleteRequests)) {
 state.deleteRequests = mergeDeleteRequests(data.deleteRequests, state.deleteRequests);
 }
-if (Array.isArray(data.clientCodes) && data.clientCodes.length && !state.clientCodes.length) {
-state.clientCodes = data.clientCodes;
+if (Array.isArray(data.clientCodes) && data.clientCodes.length) {
+state.clientCodes = unionMergeTopLevelByKey(data.clientCodes, state.clientCodes, c => c && (c.code || c.id));
 }
-if (Array.isArray(data.vendorProfiles) && data.vendorProfiles.length && (!state.vendorProfiles || state.vendorProfiles.length <= 1)) {
-state.vendorProfiles = data.vendorProfiles;
+if (Array.isArray(data.vendorProfiles) && data.vendorProfiles.length) {
+state.vendorProfiles = unionMergeTopLevelByKey(data.vendorProfiles, state.vendorProfiles, v => v && (String(v.email || '').toLowerCase() || v.id));
+}
+if (data.settings && typeof data.settings === 'object') {
+state.settings = mergeSettingsLww(data.settings, state.settings);
 }
 if (data.sequences && typeof data.sequences === 'object') {
 state.sequences = {
@@ -3424,7 +3559,19 @@ wo.woType = selVal;
 wo.woTypeCustom = '';
 }
 }
-touchWo(wo);
+const fieldMap = {
+wsInputWoNumber: ['woNumber'], wsInputInvoiceNumber: ['invoiceNumber'],
+wsInputClientCode: ['clientCode'], wsInputAddress: ['address'],
+wsInputClient: ['client'], wsInputDateReceived: ['dateReceived'],
+wsInputDueDate: ['dueDate'], wsInputWoType: ['woType', 'woTypeCustom'],
+wsInputWoTypeOther: ['woType', 'woTypeCustom'],
+wsInputContractor: ['contractor', 'contractorEmail'],
+wsInputContractorEmail: ['contractorEmail'],
+wsInputLockCode: ['lockCode'], wsInputLoanNumber: ['loanNumber'],
+wsInputClientDescription: ['clientDescription'],
+wsStatus: ['status'], wsNotesInput: ['notes']
+};
+touchWo(wo, fieldMap[id] || []);
 if (document.getElementById('wsWoNumber')) document.getElementById('wsWoNumber').textContent = wo.woNumber || 'WO';
 if (document.getElementById('wsAddressPreview')) document.getElementById('wsAddressPreview').textContent = wo.address || '—';
 if (document.getElementById('wsClientCodeBadge')) document.getElementById('wsClientCodeBadge').textContent = wo.clientCode || getDefaultClientCode();
